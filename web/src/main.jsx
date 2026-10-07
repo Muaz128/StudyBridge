@@ -325,21 +325,13 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
     }
     setFocusDate(plannerDateKey(next))
   }
-  const slotTime = (event, hour) => {
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const offset = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top))
-    const quarterHours = Math.max(0, Math.min(3, Math.round(offset / bounds.height * 4)))
-    return plannerClock(hour * 60 + quarterHours * 15)
-  }
-  const addAtSlot = (event, date, hour) => {
+  const addAtSlot = (event, date, hour, quarter) => {
     event.stopPropagation()
     if (suppressSlotClick.current) { suppressSlotClick.current = false; return }
-    onAdd({ due: date, at: slotTime(event, hour), time: 60, kind: 'study-block' })
+    onAdd({ due: date, at: plannerClock(hour * 60 + quarter * 15), time: 60, kind: 'study-block' })
   }
-  const createBlockStart = (event, date, hour) => {
+  const createBlockStart = (event, date, hour, quarter) => {
     if (event.button !== 0 || event.pointerType === 'touch') return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const quarter = Math.max(0, Math.min(3, Math.round((event.clientY - bounds.top) / 18)))
     createPointer.current = { date, start: hour * 60 + quarter * 15, originY: event.clientY }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -382,12 +374,12 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
       kind: 'exam-prep'
     })
   }
-  const dropTask = (event, date, hour) => {
+  const dropTask = (event, date, hour, quarter) => {
     event.preventDefault()
     const taskId = event.dataTransfer.getData('text/plain')
     const task = tasks.find(item => item.id === taskId)
     if (!task) return
-    onReschedule(task.id, { due: date, at: slotTime(event, hour) })
+    onReschedule(task.id, { due: date, at: plannerClock(hour * 60 + quarter * 15) })
   }
   const dragTask = (event, task) => {
     event.dataTransfer.effectAllowed = 'move'
@@ -475,10 +467,13 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
           <h2>{rangeLabel}</h2>
         </div>
         <div className="calendar-actions">
-          <button type="button" className="secondary-button" onClick={() => onAdd({ due: focusDate, at: '3:30 PM', time: 60, kind: 'task' })}><Plus size={15} /> Add task</button>
-          <button type="button" className="primary-button" onClick={onAssessment} disabled={!subjects.length} title={!subjects.length ? 'Add a subject before creating an assessment' : 'Add assessment'}><Plus size={15} /> Assessment</button>
+          <button type="button" className="primary-button" aria-label="Add study block" title="Add study block" onClick={() => onAdd({ due: focusDate, at: '3:30 PM', time: 60, kind: 'study-block' })}><CalendarDays size={15} /> <span>Study block</span></button>
+          <button type="button" className="secondary-button" aria-label="Add task" title="Add task" onClick={() => onAdd({ due: focusDate, at: '3:30 PM', time: 60, kind: 'task' })}><Plus size={15} /> <span>Add task</span></button>
+          <button type="button" className="primary-button" aria-label="Add assessment" onClick={onAssessment} disabled={!subjects.length} title={!subjects.length ? 'Add a subject before creating an assessment' : 'Add assessment'}><Plus size={15} /> <span>Assessment</span></button>
         </div>
       </div>
+
+      {view !== 'month' && <div className="calendar-create-hint"><span>Click a time to add a study block</span><i /> <span>Drag vertically to choose its length</span></div>}
 
       {view === 'month' ? <div className="calendar-month">
         <div className="calendar-month-head">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <span key={day}>{day}</span>)}</div>
@@ -511,7 +506,7 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
             <div className="calendar-time-axis">{hours.map(hour => <div className="calendar-hour-label" key={hour}>{plannerClock(hour * 60)}</div>)}<div className="calendar-hour-label calendar-end-label">10:00 PM</div></div>
             <div className="calendar-day-lanes" style={{ '--calendar-day-count': dates.length }}>
               {dates.map(date => <div className="calendar-day-lane" key={date}>
-                {hours.map(hour => <button type="button" className="calendar-hour-slot" key={hour} aria-label={`Add a study block ${plannerClock(hour * 60)} on ${fmtDate(date)}; drag to choose duration`} onPointerDown={event => createBlockStart(event, date, hour)} onPointerMove={createBlockMove} onPointerUp={createBlockEnd} onPointerCancel={() => { createPointer.current = null; setNewBlockPreview(null) }} onClick={event => addAtSlot(event, date, hour)} onDragOver={event => event.preventDefault()} onDrop={event => dropTask(event, date, hour)} />)}
+                {hours.flatMap(hour => [0, 1, 2, 3].map(quarter => <button type="button" className={`calendar-hour-slot ${quarter === 0 ? 'hour-start' : ''}`} key={`${hour}-${quarter}`} aria-label={`Add a study block ${plannerClock(hour * 60 + quarter * 15)} on ${fmtDate(date)}; drag to choose duration`} onPointerDown={event => createBlockStart(event, date, hour, quarter)} onPointerMove={createBlockMove} onPointerUp={createBlockEnd} onPointerCancel={() => { createPointer.current = null; setNewBlockPreview(null) }} onClick={event => addAtSlot(event, date, hour, quarter)} onDragOver={event => event.preventDefault()} onDrop={event => dropTask(event, date, hour, quarter)} />))}
                 {newBlockPreview?.date === date && <div className="calendar-create-preview" style={{ top: `${(newBlockPreview.start - 8 * 60) * 1.2 + 2}px`, height: `${Math.max(20, newBlockPreview.duration * 1.2 - 4)}px` }}><strong>New study block</strong><span>{plannerClock(newBlockPreview.start)} · {newBlockPreview.duration} min</span></div>}
                 {date === today && nowVisible && <div className="calendar-now-line" style={{ top: `${(nowMinutes - 8 * 60) * 1.2}px` }}><i /><span>{plannerClock(nowMinutes)}</span></div>}
                 {getPositionedTasks(date).map(({ task, start, overlap, style: laneStyle }) => {
