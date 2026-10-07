@@ -281,6 +281,7 @@ function plannerClock(minutes) {
 }
 
 function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelete, onAssessment, assessments }) {
+  const dayMinutes = 24 * 60
   const [view, setView] = useState('week')
   const [focusDate, setFocusDate] = useState(today)
   const [resizing, setResizing] = useState(null)
@@ -292,7 +293,7 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
     const timer = setInterval(() => setClockNow(new Date()), 60000)
     return () => clearInterval(timer)
   }, [])
-  const hours = Array.from({ length: 14 }, (_, index) => index + 8)
+  const hours = Array.from({ length: 24 }, (_, index) => index)
   const selectedDate = new Date(`${focusDate}T12:00:00`)
   const weekStart = new Date(selectedDate)
   weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
@@ -342,7 +343,7 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
     if (Math.abs(deltaPixels) < 9) return
     const delta = Math.round(deltaPixels / 18) * 15
     const duration = Math.max(15, Math.min(480, Math.abs(delta)))
-    const start = Math.max(8 * 60, Math.min(22 * 60 - duration, delta < 0 ? origin.start - duration : origin.start))
+    const start = Math.max(0, Math.min(dayMinutes - duration, delta < 0 ? origin.start - duration : origin.start))
     setNewBlockPreview({ date: origin.date, start, duration })
   }
   const createBlockEnd = event => {
@@ -353,7 +354,7 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
     if (Math.abs(deltaPixels) >= 9) {
       const delta = Math.round(deltaPixels / 18) * 15
       const duration = Math.max(15, Math.min(480, Math.abs(delta)))
-      const start = Math.max(8 * 60, Math.min(22 * 60 - duration, delta < 0 ? origin.start - duration : origin.start))
+      const start = Math.max(0, Math.min(dayMinutes - duration, delta < 0 ? origin.start - duration : origin.start))
       suppressSlotClick.current = true
       setTimeout(() => { suppressSlotClick.current = false }, 300)
       onAdd({ due: origin.date, at: plannerClock(start), time: duration, kind: 'study-block' })
@@ -392,10 +393,10 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
   const getDayTasks = date => tasks.filter(task => task.due === date)
   const getDayAssessments = date => assessments.filter(item => item.date === date)
   const nowMinutes = clockNow.getHours() * 60 + clockNow.getMinutes()
-  const nowVisible = nowMinutes >= 8 * 60 && nowMinutes < 22 * 60
+  const nowVisible = nowMinutes >= 0 && nowMinutes < dayMinutes
   const getScheduledTasks = date => getDayTasks(date).filter(task => {
     const start = plannerMinutes(task.at)
-    return start !== null && start >= 8 * 60 && start < 22 * 60
+    return start !== null && start >= 0 && start < dayMinutes
   })
   const getPositionedTasks = date => {
     const events = getScheduledTasks(date).map(task => {
@@ -437,8 +438,8 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
   const resizeMove = event => {
     if (!resizing) return
     const task = tasks.find(item => item.id === resizing.id)
-    const start = plannerMinutes(task?.at) || 8 * 60
-    const max = Math.max(15, Math.min(600, 22 * 60 - start))
+    const start = plannerMinutes(task?.at) ?? 0
+    const max = Math.max(15, Math.min(600, dayMinutes - start))
     const current = Math.max(15, Math.min(max, Math.round((resizing.original + (event.clientY - resizing.startY) / 1.2) / 15) * 15))
     setResizing(value => value ? { ...value, current } : value)
   }
@@ -450,7 +451,7 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
   }
   const unscheduledTasks = tasks.filter(task => task.status !== 'Completed' && (() => {
     const start = plannerMinutes(task.at)
-    return start === null || start < 8 * 60 || start >= 22 * 60
+    return start === null || start < 0 || start >= dayMinutes
   })())
 
   return <div className="content planner-page">
@@ -503,17 +504,17 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
             })}
           </div>
           <div className="calendar-grid-body">
-            <div className="calendar-time-axis">{hours.map(hour => <div className="calendar-hour-label" key={hour}>{plannerClock(hour * 60)}</div>)}<div className="calendar-hour-label calendar-end-label">10:00 PM</div></div>
+            <div className="calendar-time-axis">{hours.map(hour => <div className="calendar-hour-label" key={hour}>{plannerClock(hour * 60)}</div>)}<div className="calendar-hour-label calendar-end-label">12:00 AM</div></div>
             <div className="calendar-day-lanes" style={{ '--calendar-day-count': dates.length }}>
               {dates.map(date => <div className="calendar-day-lane" key={date}>
                 {hours.flatMap(hour => [0, 1, 2, 3].map(quarter => <button type="button" className={`calendar-hour-slot ${quarter === 0 ? 'hour-start' : ''}`} key={`${hour}-${quarter}`} aria-label={`Add a study block ${plannerClock(hour * 60 + quarter * 15)} on ${fmtDate(date)}; drag to choose duration`} onPointerDown={event => createBlockStart(event, date, hour, quarter)} onPointerMove={createBlockMove} onPointerUp={createBlockEnd} onPointerCancel={() => { createPointer.current = null; setNewBlockPreview(null) }} onClick={event => addAtSlot(event, date, hour, quarter)} onDragOver={event => event.preventDefault()} onDrop={event => dropTask(event, date, hour, quarter)} />))}
-                {newBlockPreview?.date === date && <div className="calendar-create-preview" style={{ top: `${(newBlockPreview.start - 8 * 60) * 1.2 + 2}px`, height: `${Math.max(20, newBlockPreview.duration * 1.2 - 4)}px` }}><strong>New study block</strong><span>{plannerClock(newBlockPreview.start)} · {newBlockPreview.duration} min</span></div>}
-                {date === today && nowVisible && <div className="calendar-now-line" style={{ top: `${(nowMinutes - 8 * 60) * 1.2}px` }}><i /><span>{plannerClock(nowMinutes)}</span></div>}
+                {newBlockPreview?.date === date && <div className="calendar-create-preview" style={{ top: `${newBlockPreview.start * 1.2 + 2}px`, height: `${Math.max(20, newBlockPreview.duration * 1.2 - 4)}px` }}><strong>New study block</strong><span>{plannerClock(newBlockPreview.start)} · {newBlockPreview.duration} min</span></div>}
+                {date === today && nowVisible && <div className="calendar-now-line" style={{ top: `${nowMinutes * 1.2}px` }}><i /><span>{plannerClock(nowMinutes)}</span></div>}
                 {getPositionedTasks(date).map(({ task, start, overlap, style: laneStyle }) => {
                   const duration = resizing?.id === task.id ? resizing.current : Math.max(15, Number(task.time) || 30)
                   const height = Math.max(34, Math.min(duration, 600) * 1.2 - 4)
                   const kind = task.kind === 'exam-prep' ? 'exam-prep' : task.kind === 'study-block' ? 'study-block' : 'task-block'
-                  return <article className={`calendar-event ${kind} ${task.status === 'Completed' ? 'completed' : ''} ${overlap ? 'overlap' : ''}`} key={task.id} draggable onDragStart={event => { if (event.target.closest('.calendar-event-resize')) { event.preventDefault(); return } dragTask(event, task) }} title={overlap ? 'This event overlaps another planned block' : task.title} style={{ ...laneStyle, top: `${(start - 8 * 60) * 1.2 + 2}px`, height: `${height}px` }}>
+                  return <article className={`calendar-event ${kind} ${task.status === 'Completed' ? 'completed' : ''} ${overlap ? 'overlap' : ''}`} key={task.id} draggable onDragStart={event => { if (event.target.closest('.calendar-event-resize')) { event.preventDefault(); return } dragTask(event, task) }} title={overlap ? 'This event overlaps another planned block' : task.title} style={{ ...laneStyle, top: `${start * 1.2 + 2}px`, height: `${height}px` }}>
                     <button type="button" className="calendar-event-open" onClick={() => onEdit(task)}><strong>{task.title}</strong><span>{plannerClock(start)} - {plannerClock(start + duration)} · {duration} min</span></button>
                     <button type="button" className="calendar-event-complete" aria-label={task.status === 'Completed' ? 'Reopen task' : 'Complete task'} onClick={() => onTask(task)}>{task.status === 'Completed' ? <Check size={12} /> : <Circle size={12} />}</button>
                     <button type="button" className="calendar-event-delete" aria-label={`Delete ${task.title}`} onClick={() => onDelete(task.id)}><X size={12} /></button>
