@@ -19,13 +19,13 @@ function explainNovaFailure(error) {
   if (/app.?check|attestation/.test(details)) {
     return { message: 'Nova could not verify this app. Refresh and try again.', setup: 'Check the reCAPTCHA Enterprise key and allowed domain in Firebase App Check.' }
   }
-  if (/\b(500|502|503|504)\b|internal.*server|server.*error/.test(details)) {
-    return { message: 'Gemini returned a temporary server error. Your prompt is still here; try again shortly.', setup: '' }
+  if (/\b(500|502|503|504)\b|internal.*server|server.*error|unavailable/.test(details)) {
+    return { message: 'Gemini is temporarily unavailable. Your prompt is still here; try again shortly.', setup: '' }
   }
   if (/401|403|unauthorized|permission denied/.test(details)) {
     return { message: 'Firebase rejected Nova’s request. Refresh and try again; if it continues, check Firebase AI Logic and App Check settings.', setup: '' }
   }
-  if (/network|fetch|unavailable|timeout|503/.test(details)) {
+  if (/network|fetch|timeout/.test(details)) {
     return { message: 'Nova cannot reach Gemini right now. Check your connection and try again.', setup: '' }
   }
   return { message: 'Nova could not complete that request. Please try again in a moment.', setup: '' }
