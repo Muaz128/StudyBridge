@@ -4,7 +4,7 @@ import { AuthGate, signOutUser } from './auth'
 import { auth, db } from './firebase'
 import { signOut } from 'firebase/auth'
 import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
-import { Activity, AlertCircle, ArrowRight, Award, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, Clock3, Focus, Goal, GraduationCap, Home, Lightbulb, Menu, Moon, MoreHorizontal, Play, Plus, RotateCcw, Search, Settings, Sparkles, Target, TimerReset, Trash2, Trophy, X } from 'lucide-react'
+import { Activity, AlertCircle, ArrowRight, Award, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, Clock3, Focus, Goal, GraduationCap, Home, Lightbulb, Menu, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Play, Plus, RotateCcw, Search, Settings, Sparkles, Target, TimerReset, Trash2, Trophy, X } from 'lucide-react'
 import './styles.css'
 import './settings.css'
 import CoachChat from './coachChat'
@@ -49,6 +49,7 @@ function App({ user }) {
   const [selectedSubject, setSelectedSubject] = useState(null)
   const [search, setSearch] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem(`studybridge-sidebar-collapsed-${user.uid}`) === 'true')
   const [toast, setToast] = useState('')
   const [focusTask, setFocusTask] = useState(null)
   const [profileDialog, setProfileDialog] = useState(false)
@@ -89,6 +90,11 @@ function App({ user }) {
   useEffect(() => { document.body.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('studybridge-dark', dark) }, [dark])
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 2800); return () => clearTimeout(id) }, [toast])
   const update = (key, value) => setData(current => ({ ...current, [key]: value }))
+  const toggleSidebar = () => setSidebarCollapsed(value => {
+    const next = !value
+    localStorage.setItem(`studybridge-sidebar-collapsed-${user.uid}`, String(next))
+    return next
+  })
   const tasks = data.tasks || initialData.tasks
   const activeTasks = tasks.filter(task => task.status !== 'Completed')
   const searchResults = search.trim() ? [
@@ -185,9 +191,9 @@ function App({ user }) {
   const currentName = user.displayName?.split(' ')[0] || 'Muaz'
   const weakestTopic = data.subjects.flatMap(subject => subject.topics.map(topic => ({ ...topic, subject: subject.name }))).sort((a, b) => a.mastery - b.mastery)[0]
   const hasWorkspaceData = data.tasks.length + data.subjects.length + data.assessments.length + data.goals.length + data.sessions.length > 0
-  const nav = <>{navSections.map(section => <div className="nav-section" key={section.title}><span className="nav-label">{section.title}</span>{section.items.map(([id, Icon, label]) => <button key={id} className={`nav-item ${tab === id ? 'active' : ''}`} onClick={() => { setTab(id); setMobileMenu(false) }}><Icon size={17} strokeWidth={1.8} />{label}{id === 'coach' && <span className="nav-new">AI</span>}</button>)}</div>)}</>
-  return <div className="app-shell">
-    <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}><Brand /><div className="sidebar-nav">{nav}</div><div className="sidebar-bottom"><button className={`nav-item ${tab === 'settings' ? 'active' : ''}`} onClick={() => { setTab('settings'); setMobileMenu(false) }}><Settings size={17} />Settings</button><button className="profile-chip" onClick={() => { setTab('settings'); setMobileMenu(false) }}><span>{currentName[0]}</span><strong>{user.displayName || 'Student'}</strong><small>{data.profile.grade} · Profile</small><MoreHorizontal size={17} /></button></div></aside>
+  const nav = <>{navSections.map(section => <div className="nav-section" key={section.title}><span className="nav-label">{section.title}</span>{section.items.map(([id, Icon, label]) => <button key={id} title={sidebarCollapsed ? label : undefined} aria-label={sidebarCollapsed ? label : undefined} className={`nav-item ${tab === id ? 'active' : ''}`} onClick={() => { setTab(id); setMobileMenu(false) }}><Icon size={17} strokeWidth={1.8} /><span className="nav-item-label">{label}</span>{id === 'coach' && <span className="nav-new">AI</span>}</button>)}</div>)}</>
+  return <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}><div className="sidebar-brand-row"><Brand /><button type="button" className="sidebar-collapse-toggle" onClick={toggleSidebar} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button></div><div className="sidebar-nav">{nav}</div><div className="sidebar-bottom"><button title={sidebarCollapsed ? 'Settings' : undefined} aria-label={sidebarCollapsed ? 'Settings' : undefined} className={`nav-item ${tab === 'settings' ? 'active' : ''}`} onClick={() => { setTab('settings'); setMobileMenu(false) }}><Settings size={17} /><span className="nav-item-label">Settings</span></button><button className="profile-chip" onClick={() => { setTab('settings'); setMobileMenu(false) }} title={sidebarCollapsed ? `${user.displayName || 'Student'} · ${data.profile.grade} · Profile` : undefined} aria-label={sidebarCollapsed ? 'Open profile settings' : undefined}><span>{currentName[0]}</span><strong>{user.displayName || 'Student'}</strong><small>{data.profile.grade} · Profile</small><MoreHorizontal size={17} /></button></div></aside>
     {mobileMenu && <button className="drawer-scrim" aria-label="Close menu" onClick={() => setMobileMenu(false)} />}
     <main className="main"><header className="topbar"><button className="icon-button menu-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open navigation"><Menu size={20} /></button><Brand className="mobile-brand" /><div className="search-wrap"><label className="global-search"><Search size={16} /><input placeholder="Search subjects, topics, tasks..." value={search} onChange={e => setSearch(e.target.value)} /><kbd>⌘ K</kbd></label>{search && <div className="search-results">{searchResults.length ? searchResults.map((result, index) => <button key={`${result.label}-${index}`} onClick={() => { setTab(result.kind); if (result.kind === 'subjects') setSelectedSubject(result.value); if (result.kind === 'today') setTaskDialog(result.value); setSearch('') }}><Search size={14} /><span><strong>{result.label}</strong><small>{result.detail}</small></span><ArrowRight size={13} /></button>) : <p>No matching subjects, topics, tasks, or assessments.</p>}</div>}</div><div className="top-actions"><span className="date-label">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span><button className="icon-button" onClick={() => setDark(value => !value)} title="Toggle theme">{dark ? <span>☀</span> : <Moon size={17} />}</button><button className="avatar-small" onClick={() => setProfileDialog(true)}>{currentName[0]}</button></div></header>
       {tab === 'home' && (hasWorkspaceData ? <Dashboard name={currentName} data={data} tasks={tasks} recommended={recommended} onAdd={() => setTaskDialog({})} onTask={toggleTask} onEdit={task => setTaskDialog(task)} onDelete={deleteTask} onFocus={startFocus} onNav={setTab} onAssessment={() => setAssessmentDialog(true)} onSubject={subject => setSelectedSubject(subject)} /> : <EmptyDashboard name={currentName} onAdd={() => setTaskDialog({})} onSubjects={() => setTab('subjects')} />)}
