@@ -1,0 +1,15 @@
+web/node_modules/
+web/dist/
+web/.env.local
+web/.env.*.local
+!.env.example
+!web/.env.example
+.firebase/
+.gradle/
+**/build/
+local.properties
+**/google-services.json
+.idea/
+*.iml
+*.jks
+*.keystore
