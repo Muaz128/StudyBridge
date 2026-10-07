@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { AuthGate, signOutUser } from './auth'
 import { auth, db } from './firebase'
 import { signOut } from 'firebase/auth'
-import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { Activity, AlertCircle, ArrowRight, Award, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Clock3, Focus, Goal, GraduationCap, Home, Lightbulb, Menu, Moon, MoreHorizontal, Play, Plus, Search, Settings, Sparkles, Target, TimerReset, Trash2, Trophy, X } from 'lucide-react'
+import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { Activity, AlertCircle, ArrowRight, Award, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Clock3, Focus, Goal, GraduationCap, Home, Lightbulb, Menu, Moon, MoreHorizontal, Play, Plus, RotateCcw, Search, Settings, Sparkles, Target, TimerReset, Trash2, Trophy, X } from 'lucide-react'
 import './styles.css'
 import './settings.css'
 import CoachChat from './coachChat'
@@ -114,6 +114,47 @@ function App({ user }) {
     setToast(task.status === 'Completed' ? 'Task reopened' : 'Task complete — nice work')
   }
   const deleteTask = id => { update('tasks', tasks.filter(task => task.id !== id)); if (db) deleteDoc(doc(db, 'users', user.uid, 'tasks', id)).catch(() => {}); setToast('Task deleted') }
+  const resetDashboard = async () => {
+    if (db) {
+      try {
+        const taskCollection = collection(db, 'users', user.uid, 'tasks')
+        const snapshot = await getDocs(taskCollection)
+        const batch = writeBatch(db)
+        const starterTaskIds = new Set(initialData.tasks.map(task => task.id))
+
+        snapshot.docs.forEach(task => {
+          if (!starterTaskIds.has(task.id)) batch.delete(task.ref)
+        })
+        initialData.tasks.forEach(task => {
+          batch.set(doc(db, 'users', user.uid, 'tasks', task.id), {
+            ...task,
+            estimatedMinutes: task.time,
+            completed: false,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          })
+        })
+        batch.set(doc(db, 'users', user.uid), {
+          ...initialData.profile,
+          updatedAt: serverTimestamp()
+        }, { merge: true })
+        await batch.commit()
+      } catch {
+        setToast('Could not reset cloud data. Your dashboard was not changed.')
+        return false
+      }
+    }
+
+    setData(JSON.parse(JSON.stringify(initialData)))
+    setSelectedSubject(null)
+    setFocusTask(null)
+    setTaskDialog(null)
+    setAssessmentDialog(false)
+    setSubjectDialog(null)
+    setTab('home')
+    setToast('Dashboard reset to its starter state')
+    return true
+  }
   const startFocus = task => { setFocusTask(task || { title: recommended.topic, subject: recommended.subject, time: recommended.minutes, topic: recommended.topic }); setTab('focus') }
   const finishSession = minutes => {
     update('sessions', [...(data.sessions || []), { id: `s${Date.now()}`, minutes, date: today, subject: focusTask?.subject || recommended.subject, topic: focusTask?.topic || recommended.topic }])
@@ -137,7 +178,7 @@ function App({ user }) {
       {tab === 'insights' && <Insights data={data} recommended={recommended} onFocus={startFocus} />}
       {tab === 'goals' && <Goals data={data} onUpdate={goals => update('goals', goals)} />}
       {tab === 'coach' && <><Coach data={data} recommended={recommended} onFocus={startFocus} onNav={setTab} /><CoachChat user={user} recommended={recommended} weakest={weakestTopic} /></>}
-      {tab === 'settings' && <SettingsPage user={user} profile={data.profile} dark={dark} onToggleDark={() => setDark(value => !value)} onLogout={signOutUser} onSave={profile => { update('profile', profile); if (db) updateDoc(doc(db, 'users', user.uid), { ...profile, updatedAt: serverTimestamp() }).catch(() => {}); setToast('Settings saved') }} />}
+      {tab === 'settings' && <SettingsPage user={user} profile={data.profile} dark={dark} onToggleDark={() => setDark(value => !value)} onLogout={signOutUser} onResetDashboard={resetDashboard} onSave={profile => { update('profile', profile); if (db) updateDoc(doc(db, 'users', user.uid), { ...profile, updatedAt: serverTimestamp() }).catch(() => {}); setToast('Settings saved') }} />}
     </main>
     <nav className="mobile-nav">{[['home', Home, 'Home'], ['today', CheckCircle2, 'Today'], ['planner', CalendarDays, 'Plan'], ['subjects', BookOpen, 'Subjects'], ['focus', Focus, 'Focus']].map(([id, Icon, label]) => <button className={tab === id ? 'active' : ''} onClick={() => setTab(id)} key={id}><Icon size={19} /><span>{label}</span></button>)}</nav>
     {taskDialog && <TaskDialog task={taskDialog} subjects={data.subjects} onClose={() => setTaskDialog(null)} onSave={saveTask} />}
@@ -182,9 +223,18 @@ function Insights({ data, recommended, onFocus }) { const topics = data.subjects
 function Goals({ data, onUpdate }) { const addGoal = () => { const title = prompt('What academic goal would you like to work toward?'); if (title?.trim()) onUpdate([...data.goals, { id: `g${Date.now()}`, title: title.trim(), current: 0, target: 10, unit: 'h' }]) }; return <div className="content"><PageHeading eyebrow="AIM FOR SOMETHING MEANINGFUL" title="Goals" subtitle="Keep your longer-term intentions close to your weekly choices." action={<button className="primary-button" onClick={addGoal}><Plus size={16} /> Add goal</button>} /><div className="goal-grid">{data.goals.map(goal => <GoalCard goal={goal} key={goal.id} onChange={next => onUpdate(data.goals.map(item => item.id === goal.id ? { ...item, current: next } : item))} />)}<section className="goal-prompt"><span><Target size={21} /></span><h2>Make progress feel concrete.</h2><p>Choose a small weekly action that moves one of your goals forward.</p><button className="text-button" onClick={addGoal}>Set a new goal <ArrowRight size={14} /></button></section></div></div> }
 function GoalCard({ goal, onChange }) { const value = Math.min(100, Math.round(goal.current / goal.target * 100)); return <section className="panel goal-card"><div className="goal-top"><span className="goal-icon"><Target size={18} /></span><span className="muted">IN PROGRESS</span></div><h2>{goal.title}</h2><div className="goal-number"><strong>{goal.current}{goal.unit === 'h' ? 'h' : goal.unit}</strong><span>of {goal.target}{goal.unit}</span><b>{value}%</b></div><Meter value={value} tone="teal" /><div className="goal-controls"><button className="secondary-button" onClick={() => onChange(Math.max(0, Math.round((goal.current - (goal.unit === 'h' ? 0.5 : 1)) * 10) / 10))}>−</button><span>Update progress</span><button className="secondary-button" onClick={() => onChange(Math.min(goal.target, Math.round((goal.current + (goal.unit === 'h' ? 0.5 : 1)) * 10) / 10))}>+</button></div></section> }
 function Coach({ data, recommended, onFocus, onNav }) { const weakest = data.subjects.flatMap(s => s.topics.map(t => ({ ...t, subject: s.name }))).sort((a, b) => a.mastery - b.mastery)[0]; const upcoming = data.assessments.slice().sort((a, b) => a.date.localeCompare(b.date))[0]; return <div className="content coach-page"><PageHeading eyebrow="PERSONALIZED GUIDANCE" title="Study Coach" subtitle="Thoughtful prompts to help you choose the next useful step." /><section className="coach-welcome"><div className="coach-welcome-icon"><Sparkles size={22} /></div><div><span className="eyebrow">YOUR ACADEMIC SNAPSHOT</span><h2>Let's make your next study block count.</h2><p>Based on your topic mastery, goals, and upcoming work, here are a few places to start.</p></div></section><div className="coach-recommendations"><article className="panel recommendation-card"><span className="recommendation-icon"><Target size={19} /></span><span className="eyebrow">RECOMMENDED NEXT</span><h2>{recommended.subject}</h2><h3>{recommended.topic}</h3><p>{recommended.reason}</p><button className="primary-button" onClick={() => onFocus({ title: recommended.topic, topic: recommended.topic, subject: recommended.subject, time: recommended.minutes })}><Play size={15} fill="currentColor" /> Start {recommended.minutes} min session</button></article><article className="panel recommendation-card"><span className="recommendation-icon orange"><AlertCircle size={19} /></span><span className="eyebrow">BUILD CONFIDENCE</span><h2>{weakest?.name || 'Topic review'}</h2><p>{weakest?.subject} is currently your lowest mastery topic at {weakest?.mastery}%. Try explaining the main idea from memory, then check your notes.</p><button className="secondary-button" onClick={() => onNav('practice')}>Start practice <ArrowRight size={14} /></button></article><article className="panel recommendation-card"><span className="recommendation-icon green"><CalendarDays size={19} /></span><span className="eyebrow">PLAN AHEAD</span><h2>{upcoming?.title || 'Set an assessment'}</h2><p>{upcoming ? `${upcoming.subject} · ${fmtDate(upcoming.date)} · Preparation ${upcoming.prep}%. A short review today can make later revision easier.` : 'Add an upcoming assessment to get tailored preparation suggestions.'}</p><button className="secondary-button" onClick={() => onNav('planner')}>Open planner <ArrowRight size={14} /></button></article></div><p className="coach-footnote"><Lightbulb size={15} /> Suggestions use the academic data saved in this workspace. Update grades and mastery as you go to keep them relevant.</p></div> }
-function SettingsPage({ user, profile, dark, onToggleDark, onLogout, onSave }) {
+function SettingsPage({ user, profile, dark, onToggleDark, onLogout, onResetDashboard, onSave }) {
   const [form, setForm] = useState(profile)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const change = (key, value) => setForm(current => ({ ...current, [key]: value }))
+  const reset = async () => {
+    setResetting(true)
+    const resetComplete = await onResetDashboard()
+    if (resetComplete) setForm({ ...initialData.profile })
+    setResetting(false)
+    if (resetComplete) setConfirmReset(false)
+  }
   return <div className="content settings-page">
     <PageHeading eyebrow="YOUR ACCOUNT" title="Settings" subtitle="Manage your profile and study space preferences." />
     <form className="settings-layout" onSubmit={event => { event.preventDefault(); onSave(form) }}>
@@ -200,6 +250,8 @@ function SettingsPage({ user, profile, dark, onToggleDark, onLogout, onSave }) {
       <section className="settings-section preferences-section"><p className="eyebrow">PREFERENCES</p><h2>Study space</h2><div className="setting-row"><div><strong>Appearance</strong><span>Choose the theme for your workspace.</span></div><button type="button" className={`switch-control ${dark ? 'enabled' : ''}`} role="switch" aria-checked={dark} aria-label="Dark appearance" onClick={onToggleDark}><span /></button></div></section>
       <section className="settings-section security-section"><p className="eyebrow">SESSION</p><h2>Sign out</h2><p>Sign out of this device. Your saved study data will remain in your account.</p><button type="button" className="signout-button" onClick={onLogout}>Log out</button></section>
     </form>
+    <section className="settings-section reset-section"><p className="eyebrow">START FRESH</p><h2>Reset dashboard</h2><p>Restore the starter subjects, tasks, goals, assessments, and progress. Your account and sign-in details will stay unchanged.</p><button type="button" className="reset-button" onClick={() => setConfirmReset(true)}><RotateCcw size={15} /> Reset dashboard</button></section>
+    {confirmReset && <div className="modal-backdrop" role="presentation"><section className="form-modal reset-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title"><div className="modal-heading"><div><p className="eyebrow">START FRESH</p><h2 id="reset-dialog-title">Reset your dashboard?</h2></div><button type="button" className="icon-button" aria-label="Close reset dialog" disabled={resetting} onClick={() => setConfirmReset(false)}><X size={18} /></button></div><p className="reset-dialog-copy">This replaces your saved study workspace with the starter dashboard, including tasks and progress. Your account, email, and username will not be deleted.</p><div className="modal-actions"><button type="button" className="secondary-button" disabled={resetting} onClick={() => setConfirmReset(false)}>Cancel</button><button type="button" className="reset-button" disabled={resetting} onClick={reset}>{resetting ? 'Resetting...' : 'Reset dashboard'}</button></div></section></div>}
   </div>
 }
 
