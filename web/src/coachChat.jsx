@@ -7,6 +7,30 @@ const maxImageBytes = 6 * 1024 * 1024
 const maxTotalBytes = 12 * 1024 * 1024
 const maxImages = 3
 
+function explainNovaFailure(error) {
+  const details = `${error?.code || ''} ${error?.message || ''} ${error?.status || ''}`.toLowerCase()
+
+  if (/resource-exhausted|quota|rate.?limit|429/.test(details)) {
+    return { message: 'Nova has reached Gemini’s current free-tier request limit. Try again later.', setup: '' }
+  }
+  if (/api.?not.?enabled|service.?disabled|enable.*ai logic/.test(details)) {
+    return { message: 'Nova is not enabled for this Firebase project yet.', setup: 'Enable Firebase AI Logic with the Gemini Developer API in Firebase Console.' }
+  }
+  if (/app.?check|attestation/.test(details)) {
+    return { message: 'Nova could not verify this app. Refresh and try again.', setup: 'Check the reCAPTCHA Enterprise key and allowed domain in Firebase App Check.' }
+  }
+  if (/\b(500|502|503|504)\b|internal.*server|server.*error/.test(details)) {
+    return { message: 'Gemini returned a temporary server error. Your prompt is still here; try again shortly.', setup: '' }
+  }
+  if (/401|403|unauthorized|permission denied/.test(details)) {
+    return { message: 'Firebase rejected Nova’s request. Refresh and try again; if it continues, check Firebase AI Logic and App Check settings.', setup: '' }
+  }
+  if (/network|fetch|unavailable|timeout|503/.test(details)) {
+    return { message: 'Nova cannot reach Gemini right now. Check your connection and try again.', setup: '' }
+  }
+  return { message: 'Nova could not complete that request. Please try again in a moment.', setup: '' }
+}
+
 function fileToInlineImage(file) {
   return file.arrayBuffer().then(buffer => {
     const bytes = new Uint8Array(buffer)
@@ -28,6 +52,9 @@ export default function CoachChat({ user, recommended, weakest }) {
   const chatRef = useRef(null)
   const fileInputRef = useRef(null)
   const scrollRef = useRef(null)
+  const setupUrl = setupError.toLowerCase().includes('app check')
+    ? 'https://console.firebase.google.com/project/studybridge-150a0/appcheck/apps'
+    : 'https://console.firebase.google.com/project/studybridge-150a0/ailogic'
 
   useEffect(() => {
     let active = true
@@ -93,6 +120,7 @@ export default function CoachChat({ user, recommended, weakest }) {
     setDraft('')
     setAttachments([])
     setError('')
+    setSetupError('')
     setBusy(true)
 
     try {
@@ -100,9 +128,11 @@ export default function CoachChat({ user, recommended, weakest }) {
       const parts = [...(text ? [{ text }] : []), ...imageParts]
       const result = await chatRef.current.sendMessage(parts)
       setMessages(current => [...current, { role: 'assistant', text: result.response.text() || 'I could not generate a response for that. Try asking another way.' }])
-    } catch {
-      setSetupError('Enable Firebase AI Logic with the Gemini Developer API in Firebase Console, then check App Check settings.')
-      setError('Nova could not connect. Check the setup message above, then try again.')
+    } catch (requestError) {
+      const failure = explainNovaFailure(requestError)
+      setSetupError(failure.setup)
+      setError(failure.message)
+      setDraft(text)
     } finally {
       sentAttachments.forEach(item => URL.revokeObjectURL(item.preview))
       setBusy(false)
@@ -116,7 +146,7 @@ export default function CoachChat({ user, recommended, weakest }) {
         <div><span className="eyebrow">YOUR AI STUDY PARTNER</span><h2 id="nova-title">Nova</h2></div>
         <span className="nova-model-label">Gemini · free tier</span>
       </header>
-      {setupError && <div className="nova-setup"><span>{setupError}</span><a href="https://console.firebase.google.com/project/studybridge-150a0/ailogic" target="_blank" rel="noreferrer">Set up Firebase AI Logic</a></div>}
+      {setupError && <div className="nova-setup"><span>{setupError}</span><a href={setupUrl} target="_blank" rel="noreferrer">Open Firebase settings</a></div>}
       <div className="nova-messages" ref={scrollRef} aria-live="polite">
         {messages.map((message, index) => <article className={`nova-message ${message.role}`} key={`${message.role}-${index}`}>
           <span className="nova-message-name">{message.role === 'assistant' ? 'Nova' : 'You'}</span>

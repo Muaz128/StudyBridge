@@ -44,6 +44,10 @@ button{border:0}
 .reset-dialog-copy{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
 .reset-dialog .modal-actions{margin-top:20px}
 .reset-dialog .modal-heading{align-items:center}
+.dashboard-empty{min-height:210px;max-width:650px;padding:30px}
+.dashboard-empty>strong{color:var(--ink);font:700 18px Manrope,sans-serif}
+.dashboard-empty>span{max-width:430px;font-size:12px;line-height:1.55}
+.dashboard-empty>.text-button{margin-top:6px}
 
 @media(max-width:820px){.settings-layout{grid-template-columns:1fr}.security-section{grid-column:auto}}
 @media(max-width:580px){.settings-section{padding:17px}.settings-section-heading{align-items:flex-start}.settings-section-heading .form-two{grid-template-columns:1fr}.security-section{align-items:flex-start;flex-direction:column}.security-section h2{margin-right:0}.security-section>p:not(.eyebrow){line-height:1.5}}
