@@ -504,7 +504,7 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
             })}
           </div>
           <div className="calendar-grid-body">
-            <div className="calendar-time-axis">{hours.map(hour => <div className="calendar-hour-label" key={hour}>{plannerClock(hour * 60)}</div>)}<div className="calendar-hour-label calendar-end-label">12:00 AM</div></div>
+            <div className="calendar-time-axis">{hours.map((hour, index) => <div className={`calendar-hour-label ${index === 0 ? 'calendar-first-label' : ''}`} key={hour}>{plannerClock(hour * 60)}</div>)}<div className="calendar-hour-label calendar-end-label">12:00 AM</div></div>
             <div className="calendar-day-lanes" style={{ '--calendar-day-count': dates.length }}>
               {dates.map(date => <div className="calendar-day-lane" key={date}>
                 {hours.flatMap(hour => [0, 1, 2, 3].map(quarter => <button type="button" className={`calendar-hour-slot ${quarter === 0 ? 'hour-start' : ''}`} key={`${hour}-${quarter}`} aria-label={`Add a study block ${plannerClock(hour * 60 + quarter * 15)} on ${fmtDate(date)}; drag to choose duration`} onPointerDown={event => createBlockStart(event, date, hour, quarter)} onPointerMove={createBlockMove} onPointerUp={createBlockEnd} onPointerCancel={() => { createPointer.current = null; setNewBlockPreview(null) }} onClick={event => addAtSlot(event, date, hour, quarter)} onDragOver={event => event.preventDefault()} onDrop={event => dropTask(event, date, hour, quarter)} />))}
