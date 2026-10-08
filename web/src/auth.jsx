@@ -178,7 +178,7 @@ async function signInWithGoogle() {
 
 export function AuthGate({ children }) {
   const [user, setUser] = useState(() => readLocalUser() ?? readSessionCookie() ?? null)
-  const [publicView, setPublicView] = useState('auth')
+  const [publicView, setPublicView] = useState('landing')
   const [authMode, setAuthMode] = useState('login')
 
   useEffect(() => {
