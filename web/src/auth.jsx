@@ -177,8 +177,8 @@ async function signInWithGoogle() {
 }
 
 export function AuthGate({ children }) {
-  const [user, setUser] = useState(() => readLocalUser() ?? readSessionCookie() ?? undefined)
-  const [publicView, setPublicView] = useState('landing')
+  const [user, setUser] = useState(() => readLocalUser() ?? readSessionCookie() ?? null)
+  const [publicView, setPublicView] = useState('auth')
   const [authMode, setAuthMode] = useState('login')
 
   useEffect(() => {
@@ -416,16 +416,16 @@ function AuthScreen({ initialMode = 'login', onBack }) {
             <linearGradient id="auth-mountain-front" x1="0" y1="0" x2=".85" y2="1"><stop stopColor="#477f86" /><stop offset="1" stopColor="#155563" /></linearGradient>
           </defs>
           <rect width="1200" height="760" fill="url(#auth-sky)" />
-          <circle cx="1120" cy="-30" r="190" fill="#dcebea" opacity=".82" />
-          <circle cx="30" cy="790" r="175" fill="#e1eeeb" opacity=".85" />
-          <path d="M675 590 C730 528 770 494 820 487 C872 474 910 501 951 482 C1014 454 1049 410 1097 419 C1140 428 1171 468 1200 475 L1200 760 L675 760Z" fill="#d5e6e2" />
-          <path d="M736 590 L850 491 L897 519 L1032 363 L1080 430 L1130 300 L1200 384 L1200 760 L736 760Z" fill="url(#auth-mountain-back)" />
-          <path d="M973 411 L1032 363 L1050 392 L1130 300 L1151 365 L1200 331 L1200 760 L950 760Z" fill="#70a8ad" opacity=".68" />
-          <path d="M718 652 L875 557 L941 586 L1042 486 L1122 531 L1200 460 L1200 760 L718 760Z" fill="url(#auth-mountain-front)" />
-          <path d="M1100 303 L1100 267 M1100 269 L1120 276 L1100 284Z" fill="#176b87" />
-          <path d="M1199 493 C1148 500 1121 522 1083 548 C1046 574 1070 592 1113 599 C1167 607 1162 640 1101 653 C1034 668 1004 694 1037 716 C1060 731 1090 742 1123 760 L1200 760Z" fill="#f7f8f6" />
-          <path d="M1172 523 C1128 539 1091 565 1113 579 C1136 594 1182 604 1156 628 C1128 654 1047 667 1034 693" fill="none" stroke="#ffffff" strokeWidth="2" opacity=".48" />
-          <g fill="#245f68" opacity=".78"><path d="M1180 510l13-29 13 29h-7v19h-12v-19z"/><path d="M1160 548l9-19 9 19h-5v14h-8v-14z"/><path d="M1192 570l8-17 8 17h-4v13h-8v-13z"/></g>
+          <circle cx="1120" cy="-30" r="140" fill="#dcebea" opacity=".82" />
+          <circle cx="15" cy="795" r="155" fill="#e1eeeb" opacity=".85" />
+          <path d="M760 600 C812 533 854 514 905 514 C953 514 982 532 1029 501 C1077 469 1101 447 1140 458 C1168 466 1182 483 1200 491 L1200 760 L760 760Z" fill="#d5e6e2" />
+          <path d="M817 610 L927 526 L971 543 L1032 470 L1070 494 L1126 375 L1161 441 L1200 409 L1200 760 L817 760Z" fill="url(#auth-mountain-back)" />
+          <path d="M973 543 L1032 470 L1061 493 L1126 375 L1151 437 L1200 405 L1200 760 L959 760Z" fill="#70a8ad" opacity=".7" />
+          <path d="M770 655 L901 575 L966 599 L1043 526 L1101 548 L1200 480 L1200 760 L770 760Z" fill="url(#auth-mountain-front)" />
+          <path d="M1126 375 L1126 334 M1126 337 L1147 344 L1126 352Z" fill="#176b87" />
+          <path d="M1210 577 C1153 574 1111 577 1072 602 C1025 631 1037 650 1097 659 C1152 667 1163 684 1131 703 C1097 723 1034 723 1026 747 C1022 762 1040 773 1065 783" fill="none" stroke="#f7f8f6" strokeWidth="48" strokeLinecap="round" />
+          <path d="M1210 577 C1153 574 1111 577 1072 602 C1025 631 1037 650 1097 659 C1152 667 1163 684 1131 703 C1097 723 1034 723 1026 747 C1022 762 1040 773 1065 783" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+          <g fill="#245f68" opacity=".8"><path d="M1178 526l13-29 13 29h-7v19h-12v-19z"/><path d="M1157 557l9-19 9 19h-5v14h-8v-14z"/><path d="M1191 586l8-17 8 17h-4v13h-8v-13z"/></g>
         </svg>
       </div>
       <div className="auth-landscape-note" aria-hidden="true"><span>Same<br />goals.<br />Better<br />tools.</span><i /></div>
@@ -480,7 +480,7 @@ function AuthScreen({ initialMode = 'login', onBack }) {
           {notice && <div className="form-notice">{notice}</div>}
 
           <button className="primary-button full" disabled={busy}>
-            {busy ? 'Please wait...' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset email' : 'Sign in'} <ArrowRight size={17} />
+            {busy ? 'Please wait...' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset email' : 'Sign In'} <ArrowRight size={17} />
           </button>
         </form>
 
@@ -497,7 +497,7 @@ function AuthScreen({ initialMode = 'login', onBack }) {
 }
 
 function GoogleIcon() {
-  return <span className="google-icon">G</span>
+  return <svg className="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.64v3h3.88c2.27-2.09 3.54-5.16 3.54-8.88Z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.95-2.92l-3.88-3c-1.08.72-2.46 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.09A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.27 14.27A7.21 7.21 0 0 1 4.9 12c0-.79.14-1.56.37-2.27V6.64H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.36l4-3.09Z"/><path fill="#EA4335" d="M12 4.77c1.77 0 3.36.61 4.61 1.8l3.46-3.46C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.64l4 3.09C6.22 6.88 8.87 4.77 12 4.77Z"/></svg>
 }
 
 export default AuthGate
