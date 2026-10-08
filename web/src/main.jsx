@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthGate, signOutUser } from './auth'
-import { auth, db } from './firebase'
-import { signOut } from 'firebase/auth'
-import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
-import { Activity, AlertCircle, ArrowRight, Award, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, Clock3, Focus, Goal, GraduationCap, Home, Lightbulb, Menu, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Play, Plus, RotateCcw, Search, Settings, Sparkles, Target, TimerReset, Trash2, Trophy, X } from 'lucide-react'
+import { db } from './firebase'
+import { collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
+import { Activity, AlertCircle, ArrowRight, Award, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, Clock3, Cloud, CloudOff, Focus, Goal, GraduationCap, Home, Lightbulb, LoaderCircle, Menu, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Play, Plus, RotateCcw, Search, Settings, Sparkles, Target, TimerReset, Trash2, Trophy, X } from 'lucide-react'
 import './styles.css'
 import './settings.css'
 import CoachChat from './coachChat'
@@ -30,16 +29,40 @@ const fmtDate = value => new Date(`${value}T12:00:00`).toLocaleDateString(undefi
 function loadAcademicData(storeKey, userId) {
   try {
     const saved = localStorage.getItem(storeKey)
-    if (saved) return { ...initialData, ...JSON.parse(saved) }
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      return { ...initialData, ...parsed, profile: { ...initialData.profile, ...(parsed.profile || {}) } }
+    }
     const legacy = JSON.parse(localStorage.getItem(`studybridge-tasks-${userId}`) || '[]')
     if (legacy.length) return { ...initialData, tasks: legacy.map(task => ({ ...task, due: task.due || today, priority: task.priority || 'Medium', status: task.status || (task.done ? 'Completed' : 'Not started'), time: task.time || 30 })) }
   } catch { /* Start from an empty workspace when saved data cannot be read. */ }
   return initialData
 }
 
+function normalizeCloudTask(item) {
+  const value = item.data()
+  return { id: item.id, title: value.title || 'Untitled task', subject: value.subject || '', topic: value.topic || '', time: value.estimatedMinutes || value.time || 30, due: value.due || today, at: value.at || '', kind: value.kind || 'task', priority: value.priority || 'Medium', status: value.status || (value.completed ? 'Completed' : 'Not started'), description: value.description || '' }
+}
+
+function mergeTasks(cloudTasks, localTasks) {
+  const merged = new Map()
+  cloudTasks.forEach(task => merged.set(task.id, task))
+  localTasks.forEach(task => {
+    const duplicate = [...merged.values()].some(item => item.id === task.id || (item.title === task.title && item.due === task.due && item.at === task.at))
+    if (!duplicate) merged.set(task.id || `t${Date.now()}-${merged.size}`, task)
+  })
+  return [...merged.values()]
+}
+
 function App({ user }) {
   const storeKey = `studybridge-academic-${user.uid}`
   const [data, setData] = useState(() => loadAcademicData(storeKey, user.uid))
+  const [cloudReady, setCloudReady] = useState(!db)
+  const [syncStatus, setSyncStatus] = useState(db ? 'loading' : 'device')
+  const syncRevision = useRef(0)
+  const cloudWrite = useRef(Promise.resolve())
+  const cloudReadyRef = useRef(!db)
+  cloudReadyRef.current = cloudReady
   const [tab, setTab] = useState('home')
   const [dark, setDark] = useState(localStorage.getItem('studybridge-dark') === 'true')
   const [taskDialog, setTaskDialog] = useState(null)
@@ -55,41 +78,73 @@ function App({ user }) {
   const [profileDialog, setProfileDialog] = useState(false)
   useEffect(() => { localStorage.setItem(storeKey, JSON.stringify(data)) }, [data, storeKey])
   useEffect(() => {
-    if (!db) return
-    const resetPendingKey = `studybridge-reset-pending-${user.uid}`
-    let cleanupInFlight = false
-    return onSnapshot(collection(db, 'users', user.uid, 'tasks'), snapshot => {
-      if (localStorage.getItem(resetPendingKey) === 'true') {
-        if (snapshot.metadata.fromCache || cleanupInFlight) return
-        if (snapshot.empty) {
-          localStorage.removeItem(resetPendingKey)
-          return
-        }
-        cleanupInFlight = true
-        const removeCloudTasks = async () => {
-          try {
-            for (let start = 0; start < snapshot.docs.length; start += 450) {
-              const batch = writeBatch(db)
-              snapshot.docs.slice(start, start + 450).forEach(task => batch.delete(task.ref))
-              await batch.commit()
-            }
-          } catch { /* Keep the marker so a later server snapshot can retry cleanup. */ }
-          finally { cleanupInFlight = false }
-        }
-        removeCloudTasks()
+    if (!db) return undefined
+    const userRef = doc(db, 'users', user.uid)
+    let disposed = false
+    let initializing = false
+    const unsubscribe = onSnapshot(userRef, async snapshot => {
+      if (disposed || snapshot.metadata.fromCache) return
+      const userRecord = snapshot.exists() ? snapshot.data() : {}
+      if (userRecord.academicData && typeof userRecord.academicData === 'object') {
+        const cloudData = userRecord.academicData
+        const normalized = { ...initialData, ...cloudData, profile: { ...initialData.profile, ...(cloudData.profile || {}) } }
+        setData(current => JSON.stringify(current) === JSON.stringify(normalized) ? current : normalized)
+        setCloudReady(true)
+        setSyncStatus('saved')
         return
       }
-      if (snapshot.empty) return
-      const cloudTasks = snapshot.docs.map(item => {
-        const value = item.data()
-        return { id: item.id, title: value.title || 'Untitled task', subject: value.subject || '', topic: value.topic || '', time: value.estimatedMinutes || value.time || 30, due: value.due || today, at: value.at || '', kind: value.kind || 'task', priority: value.priority || 'Medium', status: value.status || (value.completed ? 'Completed' : 'Not started'), description: value.description || '' }
-      })
-      setData(current => ({ ...current, tasks: cloudTasks }))
-    }, () => {})
+      if (initializing) return
+      initializing = true
+
+      try {
+        const oldTasks = await getDocs(collection(db, 'users', user.uid, 'tasks'))
+        const localData = loadAcademicData(storeKey, user.uid)
+        const migrated = {
+          ...initialData,
+          ...localData,
+          tasks: mergeTasks(oldTasks.docs.map(normalizeCloudTask), localData.tasks || []),
+          profile: Object.fromEntries(Object.keys(initialData.profile).map(key => [key, localData.profile?.[key] || userRecord[key] || '']))
+        }
+        if (disposed) return
+        await setDoc(userRef, { academicData: migrated, updatedAt: serverTimestamp() }, { merge: true })
+        if (disposed) return
+        setData(migrated)
+        setCloudReady(true)
+        setSyncStatus('saved')
+      } catch {
+        if (disposed) return
+        setCloudReady(true)
+        setSyncStatus('error')
+      }
+    }, () => {
+      if (!disposed) {
+        setCloudReady(true)
+        setSyncStatus('error')
+      }
+    })
+    return () => { disposed = true; unsubscribe() }
   }, [user.uid])
+  useEffect(() => {
+    if (!db || !cloudReady) return undefined
+    const revision = ++syncRevision.current
+    setSyncStatus('saving')
+    cloudWrite.current = setDoc(doc(db, 'users', user.uid), { academicData: data, updatedAt: serverTimestamp() }, { merge: true })
+    cloudWrite.current
+      .then(() => { if (revision === syncRevision.current) setSyncStatus('saved') })
+      .catch(() => { if (revision === syncRevision.current) setSyncStatus('error') })
+  }, [data, cloudReady, user.uid])
   useEffect(() => { document.body.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('studybridge-dark', dark) }, [dark])
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 2800); return () => clearTimeout(id) }, [toast])
   const update = (key, value) => setData(current => ({ ...current, [key]: value }))
+  const saveBeforeLogout = async () => {
+    if (db && !cloudReadyRef.current) await new Promise(resolve => {
+      const deadline = Date.now() + 2500
+      const waitForCloud = () => cloudReadyRef.current || Date.now() >= deadline ? resolve() : setTimeout(waitForCloud, 100)
+      waitForCloud()
+    })
+    await Promise.race([cloudWrite.current.catch(() => {}), new Promise(resolve => setTimeout(resolve, 2500))])
+    await signOutUser()
+  }
   const toggleSidebar = () => setSidebarCollapsed(value => {
     const next = !value
     localStorage.setItem(`studybridge-sidebar-collapsed-${user.uid}`, String(next))
@@ -119,23 +174,18 @@ function App({ user }) {
   const saveTask = task => {
     const next = { ...task, id: task.id || `t${Date.now()}`, status: task.status || 'Not started' }
     update('tasks', task.id ? tasks.map(item => item.id === task.id ? next : item) : [...tasks, next])
-    const cloudTask = { ...next, estimatedMinutes: next.time, completed: next.status === 'Completed', updatedAt: serverTimestamp() }
-    if (db && task.id) updateDoc(doc(db, 'users', user.uid, 'tasks', task.id), cloudTask).catch(() => {})
-    else if (db) addDoc(collection(db, 'users', user.uid, 'tasks'), { ...cloudTask, createdAt: serverTimestamp() }).then(saved => setData(current => ({ ...current, tasks: current.tasks.map(item => item.id === next.id ? { ...item, id: saved.id } : item) }))).catch(() => {})
     setTaskDialog(null); setToast(task.id ? 'Task updated' : 'Task added to your plan')
   }
   const toggleTask = task => {
     update('tasks', tasks.map(item => item.id === task.id ? { ...item, status: item.status === 'Completed' ? 'Not started' : 'Completed' } : item))
-    if (db) updateDoc(doc(db, 'users', user.uid, 'tasks', task.id), { completed: task.status !== 'Completed', status: task.status === 'Completed' ? 'Not started' : 'Completed', updatedAt: serverTimestamp() }).catch(() => {})
     setToast(task.status === 'Completed' ? 'Task reopened' : 'Task complete — nice work')
   }
-  const deleteTask = id => { update('tasks', tasks.filter(task => task.id !== id)); if (db) deleteDoc(doc(db, 'users', user.uid, 'tasks', id)).catch(() => {}); setToast('Task deleted') }
+  const deleteTask = id => { update('tasks', tasks.filter(task => task.id !== id)); setToast('Task deleted') }
   const rescheduleTask = (id, changes) => {
     const task = tasks.find(item => item.id === id)
     if (!task) return
     const next = { ...task, ...changes }
     update('tasks', tasks.map(item => item.id === id ? next : item))
-    if (db) updateDoc(doc(db, 'users', user.uid, 'tasks', id), { due: next.due, at: next.at, time: next.time, estimatedMinutes: Number(next.time) || 30, updatedAt: serverTimestamp() }).catch(() => {})
     setToast('Calendar event updated')
   }
   const resetDashboard = async () => {
@@ -177,7 +227,6 @@ function App({ user }) {
     update('subjects', data.subjects.filter(item => item.name !== subject.name))
     update('assessments', data.assessments.filter(item => item.subject !== subject.name))
     update('tasks', detachedTasks)
-    if (db) tasks.filter(task => task.subject === subject.name).forEach(task => updateDoc(doc(db, 'users', user.uid, 'tasks', task.id), { subject: '', topic: '', updatedAt: serverTimestamp() }).catch(() => {}))
     setSelectedSubject(null)
     setSubjectToDelete(null)
     setToast(`${subject.name} removed; its tasks were kept in your plan`)
@@ -191,29 +240,31 @@ function App({ user }) {
   const currentName = user.displayName?.split(' ')[0] || 'Muaz'
   const weakestTopic = data.subjects.flatMap(subject => subject.topics.map(topic => ({ ...topic, subject: subject.name }))).sort((a, b) => a.mastery - b.mastery)[0]
   const hasWorkspaceData = data.tasks.length + data.subjects.length + data.assessments.length + data.goals.length + data.sessions.length > 0
+  const syncLabels = { loading: 'Connecting to your account', saving: 'Saving your account data', saved: 'Saved to your account', device: 'Saved on this device only', error: 'Account sync unavailable; saved on this device' }
+  const SyncIcon = syncStatus === 'saved' ? Cloud : syncStatus === 'device' || syncStatus === 'error' ? CloudOff : LoaderCircle
   const nav = <>{navSections.map(section => <div className="nav-section" key={section.title}><span className="nav-label">{section.title}</span>{section.items.map(([id, Icon, label]) => <button key={id} title={sidebarCollapsed ? label : undefined} aria-label={sidebarCollapsed ? label : undefined} className={`nav-item ${tab === id ? 'active' : ''}`} onClick={() => { setTab(id); setMobileMenu(false) }}><Icon size={17} strokeWidth={1.8} /><span className="nav-item-label">{label}</span>{id === 'coach' && <span className="nav-new">AI</span>}</button>)}</div>)}</>
   return <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
     <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}><div className="sidebar-brand-row"><Brand /><button type="button" className="sidebar-collapse-toggle" onClick={toggleSidebar} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button></div><div className="sidebar-nav">{nav}</div><div className="sidebar-bottom"><button title={sidebarCollapsed ? 'Settings' : undefined} aria-label={sidebarCollapsed ? 'Settings' : undefined} className={`nav-item ${tab === 'settings' ? 'active' : ''}`} onClick={() => { setTab('settings'); setMobileMenu(false) }}><Settings size={17} /><span className="nav-item-label">Settings</span></button><button className="profile-chip" onClick={() => { setTab('settings'); setMobileMenu(false) }} title={sidebarCollapsed ? `${user.displayName || 'Student'} · ${data.profile.grade} · Profile` : undefined} aria-label={sidebarCollapsed ? 'Open profile settings' : undefined}><span>{currentName[0]}</span><strong>{user.displayName || 'Student'}</strong><small>{data.profile.grade} · Profile</small><MoreHorizontal size={17} /></button></div></aside>
     {mobileMenu && <button className="drawer-scrim" aria-label="Close menu" onClick={() => setMobileMenu(false)} />}
-    <main className="main"><header className="topbar"><button className="icon-button menu-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open navigation"><Menu size={20} /></button><Brand className="mobile-brand" /><div className="search-wrap"><label className="global-search"><Search size={16} /><input placeholder="Search subjects, topics, tasks..." value={search} onChange={e => setSearch(e.target.value)} /><kbd>⌘ K</kbd></label>{search && <div className="search-results">{searchResults.length ? searchResults.map((result, index) => <button key={`${result.label}-${index}`} onClick={() => { setTab(result.kind); if (result.kind === 'subjects') setSelectedSubject(result.value); if (result.kind === 'today') setTaskDialog(result.value); setSearch('') }}><Search size={14} /><span><strong>{result.label}</strong><small>{result.detail}</small></span><ArrowRight size={13} /></button>) : <p>No matching subjects, topics, tasks, or assessments.</p>}</div>}</div><div className="top-actions"><span className="date-label">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span><button className="icon-button" onClick={() => setDark(value => !value)} title="Toggle theme">{dark ? <span>☀</span> : <Moon size={17} />}</button><button className="avatar-small" onClick={() => setProfileDialog(true)}>{currentName[0]}</button></div></header>
+    <main className="main"><header className="topbar"><button className="icon-button menu-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open navigation"><Menu size={20} /></button><Brand className="mobile-brand" /><div className="search-wrap"><label className="global-search"><Search size={16} /><input placeholder="Search subjects, topics, tasks..." value={search} onChange={e => setSearch(e.target.value)} /><kbd>⌘ K</kbd></label>{search && <div className="search-results">{searchResults.length ? searchResults.map((result, index) => <button key={`${result.label}-${index}`} onClick={() => { setTab(result.kind); if (result.kind === 'subjects') setSelectedSubject(result.value); if (result.kind === 'today') setTaskDialog(result.value); setSearch('') }}><Search size={14} /><span><strong>{result.label}</strong><small>{result.detail}</small></span><ArrowRight size={13} /></button>) : <p>No matching subjects, topics, tasks, or assessments.</p>}</div>}</div><div className="top-actions"><span className={`sync-status ${syncStatus}`} title={syncLabels[syncStatus]} aria-live="polite"><SyncIcon size={15} className={syncStatus === 'loading' || syncStatus === 'saving' ? 'sync-spin' : ''} /><span>{syncStatus === 'saved' ? 'Saved' : syncStatus === 'saving' ? 'Saving…' : syncStatus === 'loading' ? 'Connecting…' : syncStatus === 'device' ? 'Device only' : 'Sync paused'}</span></span><span className="date-label">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span><button className="icon-button" onClick={() => setDark(value => !value)} title="Toggle theme">{dark ? <span>☀</span> : <Moon size={17} />}</button><button className="avatar-small" onClick={() => setProfileDialog(true)}>{currentName[0]}</button></div></header>
       {tab === 'home' && (hasWorkspaceData ? <Dashboard name={currentName} data={data} tasks={tasks} recommended={recommended} onAdd={() => setTaskDialog({})} onTask={toggleTask} onEdit={task => setTaskDialog(task)} onDelete={deleteTask} onFocus={startFocus} onNav={setTab} onAssessment={() => setAssessmentDialog(true)} onSubject={subject => setSelectedSubject(subject)} /> : <EmptyDashboard name={currentName} onAdd={() => setTaskDialog({})} onSubjects={() => setTab('subjects')} />)}
       {tab === 'today' && <TaskPage title="Today" subtitle="A clear plan, one step at a time." tasks={tasks.filter(item => item.due === today || item.status !== 'Completed')} onAdd={() => setTaskDialog({})} onTask={toggleTask} onEdit={task => setTaskDialog(task)} onDelete={deleteTask} />}
       {tab === 'planner' && <Planner tasks={tasks} subjects={data.subjects} onAdd={prefill => setTaskDialog(prefill || {})} onTask={toggleTask} onEdit={task => setTaskDialog(task)} onReschedule={rescheduleTask} onDelete={deleteTask} onAssessment={() => setAssessmentDialog(true)} assessments={data.assessments} />}
       {tab === 'subjects' && (selectedSubject ? <SubjectDetail subject={data.subjects.find(item => item.name === selectedSubject.name) || selectedSubject} onBack={() => setSelectedSubject(null)} onStart={startFocus} onEdit={subject => setSubjectDialog(subject)} onDelete={setSubjectToDelete} /> : <Subjects subjects={data.subjects} onSelect={setSelectedSubject} onAdd={() => setSubjectDialog({})} />)}
       {tab === 'practice' && (data.subjects.length ? <Practice subjects={data.subjects} onComplete={(subjectName, topicName, score) => { const subjects = data.subjects.map(subject => subject.name !== subjectName ? subject : { ...subject, topics: subject.topics.map(topic => topic.name === topicName ? { ...topic, mastery: Math.min(100, Math.round(topic.mastery * .6 + score * .4)) } : topic) }); update('subjects', subjects); setToast(`Practice result saved · ${score}%`) }} /> : <EmptyDataPage eyebrow="PRACTICE" title="Add a subject first" detail="Add a subject to get practice questions tailored to your courses." actionLabel="Add a subject" onAction={() => setTab('subjects')} />)}
-      {tab === 'focus' && <FocusPage task={focusTask || { title: recommended.topic || 'Study session', subject: recommended.subject, time: recommended.minutes }} tasks={tasks} onStart={task => setFocusTask(task)} onFinish={finishSession} />}
+      {tab === 'focus' && <FocusPage task={focusTask || { title: recommended.topic || 'Study session', subject: recommended.subject, time: recommended.minutes }} tasks={tasks} onStart={task => setFocusTask(task)} onTask={toggleTask} onFinish={finishSession} />}
       {tab === 'progress' && (data.subjects.length || data.sessions.length ? <Progress data={data} tasks={tasks} /> : <EmptyDataPage eyebrow="YOUR MOMENTUM" title="Progress starts with a session" detail="Log a focus session or add a subject to see your progress here." actionLabel="Start a focus session" onAction={() => setTab('focus')} />)}
       {tab === 'insights' && (data.subjects.length ? <Insights data={data} recommended={recommended} onFocus={startFocus} /> : <EmptyDataPage eyebrow="PATTERNS THAT HELP" title="Insights need a subject" detail="Add a subject and your grades or topic mastery to get useful study insights." actionLabel="Add a subject" onAction={() => setTab('subjects')} />)}
       {tab === 'goals' && <Goals data={data} onUpdate={goals => update('goals', goals)} />}
       {tab === 'coach' && <>{data.subjects.length || tasks.length ? <Coach data={data} recommended={recommended} onFocus={startFocus} onNav={setTab} /> : <EmptyDataPage eyebrow="PERSONALIZED GUIDANCE" title="Add study details for recommendations" detail="Nova is ready to chat. Add a subject or task to personalize the study suggestions." actionLabel="Add a subject" onAction={() => setTab('subjects')} />}<CoachChat user={user} recommended={recommended} weakest={weakestTopic} /></>}
-      {tab === 'settings' && <SettingsPage user={user} profile={data.profile} dark={dark} onToggleDark={() => setDark(value => !value)} onLogout={signOutUser} onResetDashboard={resetDashboard} onSave={profile => { update('profile', profile); if (db) updateDoc(doc(db, 'users', user.uid), { ...profile, updatedAt: serverTimestamp() }).catch(() => {}); setToast('Settings saved') }} />}
+      {tab === 'settings' && <SettingsPage user={user} profile={data.profile} dark={dark} onToggleDark={() => setDark(value => !value)} onLogout={saveBeforeLogout} onResetDashboard={resetDashboard} onSave={profile => { update('profile', profile); setToast('Settings saved') }} />}
     </main>
     <nav className="mobile-nav">{[['home', Home, 'Home'], ['today', CheckCircle2, 'Today'], ['planner', CalendarDays, 'Plan'], ['subjects', BookOpen, 'Subjects'], ['focus', Focus, 'Focus']].map(([id, Icon, label]) => <button className={tab === id ? 'active' : ''} onClick={() => setTab(id)} key={id}><Icon size={19} /><span>{label}</span></button>)}</nav>
     {taskDialog && <TaskDialog task={taskDialog} subjects={data.subjects} onClose={() => setTaskDialog(null)} onSave={saveTask} />}
     {assessmentDialog && <AssessmentDialog subjects={data.subjects} onClose={() => setAssessmentDialog(false)} onSave={assessmentSave} />}
     {subjectDialog && <SubjectDialog subject={subjectDialog} onClose={() => setSubjectDialog(null)} onSave={subject => { const exists = data.subjects.some(item => item.name === subject.name); update('subjects', exists ? data.subjects.map(item => item.name === subject.name ? subject : item) : [...data.subjects, subject]); setSelectedSubject(subject); setSubjectDialog(null); setToast(exists ? 'Subject grades updated' : 'Subject added') }} />}
     {subjectToDelete && <ConfirmDialog title={`Delete ${subjectToDelete.name}?`} detail="This removes the subject, its topic mastery, and its assessments. Tasks linked to this subject will stay in your plan without a subject." confirmLabel="Delete subject" onClose={() => setSubjectToDelete(null)} onConfirm={() => deleteSubject(subjectToDelete)} />}
-    {profileDialog && <ProfileDialog name={user.displayName || currentName} profile={data.profile} onSave={profile => { update('profile', profile); if (db) updateDoc(doc(db, 'users', user.uid), { ...profile, updatedAt: serverTimestamp() }).catch(() => {}); setProfileDialog(false); setToast('Profile saved') }} onClose={() => setProfileDialog(false)} />}
+    {profileDialog && <ProfileDialog name={user.displayName || currentName} profile={data.profile} onSave={profile => { update('profile', profile); setProfileDialog(false); setToast('Profile saved') }} onClose={() => setProfileDialog(false)} />}
     {toast && <div className="toast"><CheckCircle2 size={17} />{toast}</div>}
   </div>
 }
@@ -536,7 +587,62 @@ function Planner({ tasks, subjects, onAdd, onTask, onEdit, onReschedule, onDelet
 function Subjects({ subjects, onSelect, onAdd }) { return <div className="content"><PageHeading eyebrow="YOUR COURSES" title="Subjects" subtitle="See how each course is going and where to focus next." action={<button className="secondary-button" onClick={onAdd}><Plus size={16} /> Add subject</button>} /><div className="subject-detail-grid">{subjects.map(subject => <button className="subject-overview panel" key={subject.name} onClick={() => onSelect(subject)}><div className="subject-card-top"><span className={`subject-icon ${subject.color}`}><BookOpen size={17} /></span><span className="subject-arrow"><ArrowRight size={15} /></span></div><div className="overview-title"><h2>{subject.name}</h2><span className={`grade-pill ${subject.grade >= subject.target ? 'good' : ''}`}>{subject.grade}%</span></div><p className="muted">Current grade <span className="middle-dot">·</span> Target {subject.target}%</p><Meter value={subject.progress} tone={subject.color} /><div className="overview-stats"><span><small>Course progress</small><b>{subject.progress}%</b></span><span><small>Study time</small><b>{subject.hours}</b></span><span><small>Assignments</small><b>{subject.assignments}</b></span></div><div className="topic-preview">{subject.topics.slice(0, 2).map(topic => <span key={topic.name}>{topic.name}<b>{topic.mastery}%</b></span>)}</div></button>)}</div></div> }
 function SubjectDetail({ subject, onBack, onStart, onEdit, onDelete }) { const weakest = subject.topics.slice().sort((a, b) => a.mastery - b.mastery)[0]; return <div className="content"><button className="back-link" onClick={onBack}>← All subjects</button><PageHeading eyebrow="SUBJECT OVERVIEW" title={subject.name} subtitle="A snapshot of your progress and next learning opportunities." action={<div className="heading-actions"><button className="danger-quiet" onClick={() => onDelete(subject)}><Trash2 size={14} /> Delete</button><button className="secondary-button" onClick={() => onEdit(subject)}>Edit grades</button><button className="primary-button" onClick={() => onStart({ title: weakest?.name || subject.name, topic: weakest?.name || '', subject: subject.name, time: 30 })}><Play size={15} /> Study this subject</button></div>} /><div className="subject-stats-banner"><div><span>Current grade</span><strong>{subject.grade}%</strong><small>Target {subject.target}%</small></div><div><span>Course progress</span><strong>{subject.progress}%</strong><Meter value={subject.progress} tone={subject.color} /></div><div><span>Study time this month</span><strong>{subject.hours}</strong><small>Across focused sessions</small></div><div><span>Assignments</span><strong>{subject.assignments}</strong><small>completed</small></div></div><div className="dashboard-grid subject-detail-lower"><section className="panel"><SectionHead title="Topic mastery" /><div className="mastery-list">{subject.topics.map(topic => <div className="mastery-row" key={topic.name}><div><strong>{topic.name}</strong><span className={topic.mastery < 70 ? 'warning-text' : ''}>{topic.mastery}%</span></div><Meter value={topic.mastery} tone={topic.mastery < 70 ? 'orange' : subject.color} /><small>{topic.mastery < 70 ? 'Needs practice' : 'On track'}</small></div>)}</div></section><section className="panel"><SectionHead title="Course snapshot" /><div className="snapshot-line"><span>Recent test average</span><strong>{subject.test}%</strong></div><div className="snapshot-line"><span>Study time this month</span><strong>{subject.hours}</strong></div><div className="snapshot-line"><span>Grade target</span><strong>{subject.target}%</strong></div><div className="soft-callout"><Lightbulb size={16} /><span>{subject.grade < subject.target ? `You are ${subject.target - subject.grade} points from your target. Focus on the topics with the lowest mastery first.` : 'You are at your target. Keep up your steady study habits.'}</span></div></section></div></div> }
 function Practice({ subjects, onComplete }) { const [subjectName, setSubjectName] = useState(subjects[0].name); const subject = subjects.find(item => item.name === subjectName); const [topicName, setTopicName] = useState(subject.topics[0].name); const [answer, setAnswer] = useState(''); const [checked, setChecked] = useState(false); const question = subjectName === 'Mathematics' ? { prompt: 'Which expression is a factor of x² + 5x + 6?', options: ['x + 1', 'x + 2', 'x + 4', 'x + 6'], correct: 'x + 2', explain: 'x² + 5x + 6 factors to (x + 2)(x + 3).' } : subjectName === 'Physics' ? { prompt: 'A 2 kg object accelerates at 3 m/s². What net force acts on it?', options: ['1.5 N', '5 N', '6 N', '9 N'], correct: '6 N', explain: 'Newton’s second law gives F = ma, so 2 × 3 = 6 N.' } : { prompt: 'Which revision best improves a claim in an academic paragraph?', options: ['Add a specific reason and evidence', 'Make it longer', 'Repeat the prompt', 'Remove the example'], correct: 'Add a specific reason and evidence', explain: 'A clear claim paired with evidence makes the reasoning stronger.' }; return <div className="content narrow"><PageHeading eyebrow="ACTIVE LEARNING" title="Practice" subtitle="Retrieve first. Review second." /><div className="practice-start"><div><span className="eyebrow">BUILD A QUICK SET</span><h2>Practice a topic</h2><p>Short retrieval sessions help you spot what is sticking.</p></div><div className="practice-selects"><select value={subjectName} onChange={e => { setSubjectName(e.target.value); setTopicName(subjects.find(s => s.name === e.target.value).topics[0].name); setAnswer(''); setChecked(false) }}>{subjects.map(item => <option key={item.name}>{item.name}</option>)}</select><select value={topicName} onChange={e => { setTopicName(e.target.value); setAnswer(''); setChecked(false) }}>{subject.topics.map(topic => <option key={topic.name}>{topic.name}</option>)}</select></div></div><div className="question-panel panel"><div className="question-meta"><span>{subjectName.toUpperCase()} / {topicName.toUpperCase()}</span><span>QUICK CHECK · 1 QUESTION</span></div><h2>{question.prompt}</h2>{question.options.map(option => <button className={`answer ${answer === option ? 'selected' : ''} ${checked && option === question.correct ? 'correct-answer' : ''}`} onClick={() => !checked && setAnswer(option)} key={option}>{answer === option ? <CheckCircle2 size={18} /> : <Circle size={18} />}{option}</button>)}<button className="primary-button full" disabled={!answer || checked} onClick={() => { setChecked(true); onComplete(subjectName, topicName, answer === question.correct ? 100 : 40) }}>Check answer</button>{checked && <div className={`feedback ${answer === question.correct ? 'correct' : ''}`}><strong>{answer === question.correct ? 'Correct — nice recall.' : 'Not quite. Review the idea and try again.'}</strong><span>{question.explain}</span></div>}</div><div className="practice-note"><Target size={17} /><span>Your result updates topic mastery in <strong>Subjects</strong> and helps shape your next recommendation.</span></div></div> }
-function FocusPage({ task, tasks, onStart, onFinish }) { const [duration, setDuration] = useState(task.time || 25); const [remaining, setRemaining] = useState(null); const [paused, setPaused] = useState(false); useEffect(() => { if (remaining === null || remaining <= 0 || paused) return; const timer = setTimeout(() => setRemaining(value => value - 1), 1000); return () => clearTimeout(timer) }, [remaining, paused]); const begin = () => setRemaining(duration * 60); const reset = () => { setRemaining(null); setPaused(false) }; const active = remaining !== null; return <div className="content focus-page"><PageHeading eyebrow="PROTECT YOUR ATTENTION" title="Focus" subtitle="One task, a little breathing room, and steady progress." /><div className="focus-layout"><section className="focus-session panel"><span className="focus-session-tag"><Focus size={15} /> FOCUS SESSION</span><h2>{active ? task.title : 'Choose what to work on'}</h2><p>{active ? `${task.subject} · ${task.topic || task.title}` : 'Select a task or set a timer for your next study block.'}</p><div className="focus-clock"><span className={remaining === 0 ? 'timer-done' : ''}>{active ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : `${String(duration).padStart(2, '0')}:00`}</span></div>{!active && <div className="duration-pills">{[25, 45, 60].map(value => <button className={duration === value ? 'selected' : ''} onClick={() => setDuration(value)} key={value}>{value} min</button>)}</div>}<div className="focus-controls">{!active ? <button className="primary-button" onClick={begin}><Play size={15} fill="currentColor" /> Begin session</button> : remaining === 0 ? <button className="primary-button" onClick={() => onFinish(duration)}><Check size={16} /> Save session</button> : <><button className="secondary-button" onClick={() => setPaused(!paused)}>{paused ? <Play size={15} /> : 'Pause'}</button><button className="primary-button" onClick={() => onFinish(Math.max(1, Math.round((duration * 60 - remaining) / 60)))}><Check size={15} /> Finish session</button><button className="icon-button" onClick={reset} aria-label="Reset timer"><TimerReset size={17} /></button></>}</div>{active && <small className="focus-state">{remaining === 0 ? 'Session complete. Save it to your progress.' : paused ? 'Paused — take a moment.' : 'Stay with one thing. You’ve got this.'}</small>}</section><aside className="focus-side"><section className="panel"><SectionHead title="Next on your plan" /><div className="focus-task-list">{tasks.filter(item => item.status !== 'Completed').slice(0, 4).map(item => <button className={`focus-task ${item.title === task.title ? 'chosen' : ''}`} key={item.id} onClick={() => { reset(); onStart(item); setDuration(item.time) }}><span className={`tiny-subject ${subjectTone(item.subject)}`} /><span><strong>{item.title}</strong><small>{item.subject} · {item.time} min</small></span><ChevronRight size={15} /></button>)}</div></section><div className="focus-reminder"><Lightbulb size={17} /><div><strong>Make it easier to start</strong><p>Put your phone away, open what you need, and take one slow breath before you begin.</p></div></div></aside></div></div> }
+function FocusPage({ task, tasks, onStart, onTask, onFinish }) {
+  const [duration, setDuration] = useState(Math.min(180, Math.max(5, Number(task.time) || 25)))
+  const [remaining, setRemaining] = useState(null)
+  const [paused, setPaused] = useState(false)
+  const active = remaining !== null
+  const toDo = tasks.filter(item => item.status !== 'Completed').slice().sort((a, b) => (a.due || '').localeCompare(b.due || '') || (plannerMinutes(a.at) ?? 1440) - (plannerMinutes(b.at) ?? 1440))
+
+  useEffect(() => {
+    if (!active || remaining <= 0 || paused) return undefined
+    const timer = setTimeout(() => setRemaining(value => value - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [remaining, paused, active])
+
+  const reset = () => { setRemaining(null); setPaused(false) }
+  const finish = minutes => { onFinish(minutes); reset() }
+  const begin = () => { setPaused(false); setRemaining(duration * 60) }
+  const selectTask = item => { if (active) return; onStart(item); setDuration(Math.min(180, Math.max(5, Number(item.time) || 25))) }
+  const selectedTask = item => item.id ? item.id === task.id : item.title === task.title && item.subject === task.subject
+
+  return <div className="content focus-page">
+    <PageHeading eyebrow="PROTECT YOUR ATTENTION" title="Focus" subtitle="Choose a task, set a session length, and give it your full attention." />
+    <div className="focus-layout">
+      <section className="focus-session panel">
+        <span className="focus-session-tag"><Focus size={15} /> FOCUS SESSION</span>
+        <h2>{task.title || 'Choose what to work on'}</h2>
+        <p>{task.subject ? `${task.subject} · ${task.topic || task.title}` : 'Pick a task from your to-do list, or start a free study session.'}</p>
+        <div className="focus-clock"><span className={remaining === 0 ? 'timer-done' : ''}>{active ? `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : `${String(duration).padStart(2, '0')}:00`}</span></div>
+        {!active && <div className="focus-duration-picker">
+          <div className="duration-pills">{[15, 25, 45, 60, 90].map(value => <button type="button" className={duration === value ? 'selected' : ''} onClick={() => setDuration(value)} key={value}>{value} min</button>)}</div>
+          <label className="focus-custom-duration">Custom minutes<input type="number" min="5" max="180" value={duration} onChange={event => setDuration(Math.min(180, Math.max(5, Number(event.target.value) || 5)))} /><span>min</span></label>
+        </div>}
+        <div className="focus-controls">{!active
+          ? <button type="button" className="primary-button" onClick={begin}><Play size={15} fill="currentColor" /> Begin session</button>
+          : remaining === 0
+            ? <button type="button" className="primary-button" onClick={() => finish(duration)}><Check size={16} /> Save session</button>
+            : <><button type="button" className="secondary-button" onClick={() => setPaused(value => !value)}>{paused ? <Play size={15} /> : 'Pause'}</button><button type="button" className="primary-button" onClick={() => finish(Math.max(1, Math.round((duration * 60 - remaining) / 60)))}><Check size={15} /> Finish session</button><button type="button" className="icon-button" onClick={reset} aria-label="Reset timer"><TimerReset size={17} /></button></>}
+        </div>
+        {active && <small className="focus-state">{remaining === 0 ? 'Session complete. Save it to your progress.' : paused ? 'Paused — take a moment.' : 'Stay with one thing. You’ve got this.'}</small>}
+      </section>
+      <aside className="focus-side">
+        <section className="panel focus-todo-panel">
+          <SectionHead title="Your to-do list" action={<span className="muted">{toDo.length} open</span>} />
+          <div className="focus-task-list">{toDo.length ? toDo.map(item => <div className={`focus-task-row ${selectedTask(item) ? 'chosen' : ''}`} key={item.id}>
+            <button type="button" className={`focus-task ${selectedTask(item) ? 'chosen' : ''}`} disabled={active} onClick={() => selectTask(item)}>
+              <span className={`tiny-subject ${subjectTone(item.subject)}`} />
+              <span><strong>{item.title}</strong><small>{[item.subject, item.due ? fmtDate(item.due) : 'No date', `${item.time || 25} min`].filter(Boolean).join(' · ')}</small></span>
+              <ChevronRight size={15} />
+            </button>
+            <button type="button" className="focus-task-check" aria-label={`Complete ${item.title}`} title="Mark complete" onClick={() => onTask(item)}><Circle size={16} /></button>
+          </div>) : <div className="focus-todo-empty"><CheckCircle2 size={19} /><span>All caught up. Add a task in Today or Planner when you’re ready.</span></div>}</div>
+        </section>
+        <div className="focus-reminder"><Lightbulb size={17} /><div><strong>Make it easier to start</strong><p>Put your phone away, open what you need, and take one slow breath before you begin.</p></div></div>
+      </aside>
+    </div>
+  </div>
+}
 function Progress({ data, tasks }) {
   const now = new Date(`${today}T12:00:00`)
   const weekStart = new Date(now)
@@ -559,8 +665,45 @@ function Progress({ data, tasks }) {
   return <div className="content"><PageHeading eyebrow="YOUR MOMENTUM" title="Progress" subtitle="Notice the work you are putting in." /><div className="stat-grid progress-stats"><Stat icon={Clock3} value={`${Math.floor(minutes / 60)}h ${minutes % 60}m`} label="Focused study this week" /><Stat icon={CheckCircle2} value={completed} label="Tasks completed" /><Stat icon={Trophy} value={`${studyDays} days`} label="Study days this week" /><Stat icon={Brain} value={`${averageMastery}%`} label="Average topic mastery" /></div><div className="progress-layout"><section className="panel chart-panel"><SectionHead title="Study time this week" action={<span className="muted">Minutes focused</span>} /><div className="chart">{days.map((day, index) => <div className="bar-column" key={day.key}><strong>{day.minutes ? `${day.minutes}m` : ''}</strong><div className="chart-bar-wrap"><div className={`chart-bar ${index === 6 && day.minutes ? 'today-bar' : ''}`} style={{ height: `${day.minutes ? Math.max(day.minutes / maxMinutes * 100, 4) : 0}%` }} /></div><small>{day.label}</small></div>)}</div></section><section className="panel"><SectionHead title="Subject progress" />{data.subjects.length ? <div className="subject-progress">{data.subjects.map(subject => <div key={subject.name}><div><strong>{subject.name}</strong><span>{subject.grade}% grade</span></div><Meter value={subject.progress} tone={subject.color} /></div>)}</div> : <Empty title="No subjects yet" detail="Add a subject to compare grades and mastery." />}</section></div><section className="panel achievement-card"><span className="achievement-icon"><Award size={22} /></span><div><strong>{minutes ? 'Steady effort is building a habit.' : 'Your progress starts here.'}</strong><p>{minutes ? `You logged ${minutes} minutes of focused study this week.` : 'Complete a focus session to start tracking your study time.'}</p></div><span className="streak-badge"><Trophy size={14} /> {studyDays} days</span></section></div>
 }
 function Insights({ data, recommended, onFocus }) { const topics = data.subjects.flatMap(subject => subject.topics.map(topic => ({ ...topic, subject: subject.name }))).sort((a, b) => a.mastery - b.mastery); const gapSubjects = data.subjects.slice().sort((a, b) => (b.target - b.grade) - (a.target - a.grade)); return <div className="content"><PageHeading eyebrow="PATTERNS THAT HELP" title="Insights" subtitle="A few useful signals from your academic activity." /><div className="insight-grid"><section className="panel insight-lead"><span className="insight-icon"><AlertCircle size={19} /></span><p className="eyebrow">LOWEST MASTERY</p><h2>{topics[0]?.name}</h2><p>{topics[0]?.subject} · {topics[0]?.mastery}% mastery</p><Meter value={topics[0]?.mastery || 0} tone="orange" /><button className="text-button" onClick={() => onFocus({ title: topics[0]?.name, topic: topics[0]?.name, subject: topics[0]?.subject, time: 30 })}>Practice this topic <ArrowRight size={14} /></button></section><section className="panel"><SectionHead title="Grade targets" /><div className="gap-list">{gapSubjects.map(subject => <div key={subject.name}><span className={`tiny-subject ${subjectTone(subject.name)}`} /><span>{subject.name}</span><strong>{subject.grade}%</strong><small>Target {subject.target}%</small><Meter value={subject.grade / subject.target * 100} tone={subjectTone(subject.name)} /></div>)}</div></section></div><section className="panel insight-topic-panel"><SectionHead title="Topic mastery map" action={<span className="muted">Sorted by attention needed</span>} /><div className="topic-map">{topics.map(topic => <div className="topic-map-row" key={`${topic.subject}-${topic.name}`}><span className={`tiny-subject ${subjectTone(topic.subject)}`} /><span>{topic.name}</span><small>{topic.subject}</small><Meter value={topic.mastery} tone={topic.mastery < 70 ? 'orange' : subjectTone(topic.subject)} /><strong>{topic.mastery}%</strong></div>)}</div></section><div className="coach-insight"><Sparkles size={19} /><div><strong>Your next study suggestion</strong><span>{recommended.subject} · {recommended.topic} for {recommended.minutes} minutes</span></div><button className="primary-button" onClick={() => onFocus({ title: recommended.topic, topic: recommended.topic, subject: recommended.subject, time: recommended.minutes })}>Start focus</button></div></div> }
-function Goals({ data, onUpdate }) { const addGoal = () => { const title = prompt('What academic goal would you like to work toward?'); if (title?.trim()) onUpdate([...data.goals, { id: `g${Date.now()}`, title: title.trim(), current: 0, target: 10, unit: 'h' }]) }; return <div className="content"><PageHeading eyebrow="AIM FOR SOMETHING MEANINGFUL" title="Goals" subtitle="Keep your longer-term intentions close to your weekly choices." action={<button className="primary-button" onClick={addGoal}><Plus size={16} /> Add goal</button>} /><div className="goal-grid">{data.goals.map(goal => <GoalCard goal={goal} key={goal.id} onChange={next => onUpdate(data.goals.map(item => item.id === goal.id ? { ...item, current: next } : item))} />)}<section className="goal-prompt"><span><Target size={21} /></span><h2>Make progress feel concrete.</h2><p>Choose a small weekly action that moves one of your goals forward.</p><button className="text-button" onClick={addGoal}>Set a new goal <ArrowRight size={14} /></button></section></div></div> }
-function GoalCard({ goal, onChange }) { const value = Math.min(100, Math.round(goal.current / goal.target * 100)); return <section className="panel goal-card"><div className="goal-top"><span className="goal-icon"><Target size={18} /></span><span className="muted">IN PROGRESS</span></div><h2>{goal.title}</h2><div className="goal-number"><strong>{goal.current}{goal.unit === 'h' ? 'h' : goal.unit}</strong><span>of {goal.target}{goal.unit}</span><b>{value}%</b></div><Meter value={value} tone="teal" /><div className="goal-controls"><button className="secondary-button" onClick={() => onChange(Math.max(0, Math.round((goal.current - (goal.unit === 'h' ? 0.5 : 1)) * 10) / 10))}>−</button><span>Update progress</span><button className="secondary-button" onClick={() => onChange(Math.min(goal.target, Math.round((goal.current + (goal.unit === 'h' ? 0.5 : 1)) * 10) / 10))}>+</button></div></section> }
+function Goals({ data, onUpdate }) {
+  const [showGoalDialog, setShowGoalDialog] = useState(false)
+  const addGoal = goal => { onUpdate([...data.goals, { ...goal, id: `g${Date.now()}` }]); setShowGoalDialog(false) }
+  const updateGoal = (goalId, changes) => onUpdate(data.goals.map(goal => goal.id === goalId ? { ...goal, ...changes } : goal))
+
+  return <div className="content">
+    <PageHeading eyebrow="AIM FOR SOMETHING MEANINGFUL" title="Goals" subtitle="Keep your longer-term intentions close to your weekly choices." action={<button type="button" className="primary-button" onClick={() => setShowGoalDialog(true)}><Plus size={16} /> Add goal</button>} />
+    <div className="goal-grid">
+      {data.goals.map(goal => <GoalCard goal={goal} key={goal.id} onChange={next => updateGoal(goal.id, { current: next })} />)}
+      <section className="goal-prompt"><span><Target size={21} /></span><h2>{data.goals.length ? 'Keep building momentum.' : 'Make progress feel concrete.'}</h2><p>{data.goals.length ? 'Small, steady steps make long-term goals easier to reach.' : 'Choose a study habit or milestone you want to work toward.'}</p><button type="button" className="text-button" onClick={() => setShowGoalDialog(true)}>Set a new goal <ArrowRight size={14} /></button></section>
+    </div>
+    {showGoalDialog && <GoalDialog onClose={() => setShowGoalDialog(false)} onSave={addGoal} />}
+  </div>
+}
+function GoalDialog({ onClose, onSave }) {
+  const [form, setForm] = useState({ title: '', target: 5, unit: 'h' })
+  const change = (key, value) => setForm(current => ({ ...current, [key]: value }))
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <form className="form-modal" onSubmit={event => { event.preventDefault(); onSave({ ...form, title: form.title.trim(), current: 0, target: Number(form.target) }) }}>
+      <div className="modal-heading"><div><span className="eyebrow">A SMALL STEP FORWARD</span><h2>Create a goal</h2></div><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+      <label className="field-label">Goal<input autoFocus required maxLength="80" value={form.title} onChange={event => change('title', event.target.value)} placeholder="e.g. Study Biology each week" /></label>
+      <div className="form-two"><label className="field-label">Target amount<input type="number" required min="1" max="1000" value={form.target} onChange={event => change('target', event.target.value)} /></label><label className="field-label">Measure<select value={form.unit} onChange={event => change('unit', event.target.value)}><option value="h">Study hours</option><option value="sessions">Sessions</option><option value="topics">Topics</option></select></label></div>
+      <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="primary-button">Create goal</button></div>
+    </form>
+  </div>
+}
+function GoalCard({ goal, onChange }) {
+  const target = Math.max(1, Number(goal.target) || 1)
+  const current = Math.max(0, Number(goal.current) || 0)
+  const step = goal.unit === 'h' ? 0.5 : 1
+  const value = Math.min(100, Math.round(current / target * 100))
+  return <section className="panel goal-card">
+    <div className="goal-top"><span className="goal-icon"><Target size={18} /></span><span className="muted">IN PROGRESS</span></div>
+    <h2>{goal.title}</h2>
+    <div className="goal-number"><strong>{current}{goal.unit === 'h' ? 'h' : ''}</strong><span>of {target}{goal.unit === 'h' ? 'h' : ` ${goal.unit}`}</span><b>{value}%</b></div>
+    <Meter value={value} tone="teal" />
+    <div className="goal-controls"><button type="button" className="secondary-button" aria-label="Decrease goal progress" onClick={() => onChange(Math.max(0, Math.round((current - step) * 10) / 10))}>−</button><span>Update progress</span><button type="button" className="secondary-button" aria-label="Increase goal progress" onClick={() => onChange(Math.min(target, Math.round((current + step) * 10) / 10))}>+</button></div>
+  </section>
+}
 function Coach({ data, recommended, onFocus, onNav }) { const weakest = data.subjects.flatMap(s => s.topics.map(t => ({ ...t, subject: s.name }))).sort((a, b) => a.mastery - b.mastery)[0]; const upcoming = data.assessments.slice().sort((a, b) => a.date.localeCompare(b.date))[0]; return <div className="content coach-page"><PageHeading eyebrow="PERSONALIZED GUIDANCE" title="Study Coach" subtitle="Thoughtful prompts to help you choose the next useful step." /><section className="coach-welcome"><div className="coach-welcome-icon"><Sparkles size={22} /></div><div><span className="eyebrow">YOUR ACADEMIC SNAPSHOT</span><h2>Let's make your next study block count.</h2><p>Based on your topic mastery, goals, and upcoming work, here are a few places to start.</p></div></section><div className="coach-recommendations"><article className="panel recommendation-card"><span className="recommendation-icon"><Target size={19} /></span><span className="eyebrow">RECOMMENDED NEXT</span><h2>{recommended.subject}</h2><h3>{recommended.topic}</h3><p>{recommended.reason}</p><button className="primary-button" onClick={() => onFocus({ title: recommended.topic, topic: recommended.topic, subject: recommended.subject, time: recommended.minutes })}><Play size={15} fill="currentColor" /> Start {recommended.minutes} min session</button></article><article className="panel recommendation-card"><span className="recommendation-icon orange"><AlertCircle size={19} /></span><span className="eyebrow">BUILD CONFIDENCE</span><h2>{weakest?.name || 'Topic review'}</h2><p>{weakest?.subject} is currently your lowest mastery topic at {weakest?.mastery}%. Try explaining the main idea from memory, then check your notes.</p><button className="secondary-button" onClick={() => onNav('practice')}>Start practice <ArrowRight size={14} /></button></article><article className="panel recommendation-card"><span className="recommendation-icon green"><CalendarDays size={19} /></span><span className="eyebrow">PLAN AHEAD</span><h2>{upcoming?.title || 'Set an assessment'}</h2><p>{upcoming ? `${upcoming.subject} · ${fmtDate(upcoming.date)} · Preparation ${upcoming.prep}%. A short review today can make later revision easier.` : 'Add an upcoming assessment to get tailored preparation suggestions.'}</p><button className="secondary-button" onClick={() => onNav('planner')}>Open planner <ArrowRight size={14} /></button></article></div><p className="coach-footnote"><Lightbulb size={15} /> Suggestions use the academic data saved in this workspace. Update grades and mastery as you go to keep them relevant.</p></div> }
 function SettingsPage({ user, profile, dark, onToggleDark, onLogout, onResetDashboard, onSave }) {
   const [form, setForm] = useState(profile)
