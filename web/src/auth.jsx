@@ -3,6 +3,7 @@ import { browserLocalPersistence, createUserWithEmailAndPassword, GoogleAuthProv
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db, firebaseConfigured, firebaseConfigError } from './firebase'
 import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
+import LandingPage from './landing'
 
 const LOCAL_USER_KEY = 'studybridge-local-user'
 const LOCAL_ACCOUNT_KEY = 'studybridge-local-accounts'
@@ -177,6 +178,8 @@ async function signInWithGoogle() {
 
 export function AuthGate({ children }) {
   const [user, setUser] = useState(() => readLocalUser() ?? readSessionCookie() ?? undefined)
+  const [publicView, setPublicView] = useState('landing')
+  const [authMode, setAuthMode] = useState('login')
 
   useEffect(() => {
     if (firebaseConfigured && auth) {
@@ -209,9 +212,11 @@ export function AuthGate({ children }) {
     return unsubscribe
   }, [])
 
-  if (!firebaseConfigured) return <SetupNotice />
+  if (user) return React.cloneElement(children, { user })
+  if (publicView === 'landing') return <LandingPage onLogin={() => { setAuthMode('login'); setPublicView('auth') }} onRegister={() => { setAuthMode('register'); setPublicView('auth') }} />
   if (user === undefined) return <div className="auth-loading">Checking your account...</div>
-  if (!user) return <AuthScreen />
+  if (!firebaseConfigured) return <SetupNotice onBack={() => setPublicView('landing')} />
+  if (!user) return <AuthScreen initialMode={authMode} onBack={() => setPublicView('landing')} />
   return React.cloneElement(children, { user })
 }
 
@@ -220,10 +225,11 @@ export async function signOutUser() {
   if (auth) await signOut(auth)
 }
 
-function SetupNotice() {
+function SetupNotice({ onBack }) {
   return (
-    <div className="auth-page">
-      <div className="auth-card">
+    <div className="auth-page auth-page-redesign">
+      <div className="auth-card auth-card-redesign">
+        {onBack && <button className="auth-back" onClick={onBack}>← Back to StudyBridge</button>}
         <Brand />
         <p className="eyebrow">BACKEND SETUP REQUIRED</p>
         <h1>Connect your StudyBridge.</h1>
@@ -244,8 +250,8 @@ function Brand() {
   )
 }
 
-function AuthScreen() {
-  const [mode, setMode] = useState('login')
+function AuthScreen({ initialMode = 'login', onBack }) {
+  const [mode, setMode] = useState(initialMode)
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
@@ -257,6 +263,7 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false)
   const [show, setShow] = useState(false)
   const [captchaSolved, setCaptchaSolved] = useState(false)
+  const [consent, setConsent] = useState(false)
   const recaptchaRef = useRef(null)
 
   useEffect(() => {
@@ -305,6 +312,7 @@ function AuthScreen() {
     if (!email || !email.includes('@')) return setError('Please enter a valid email address.')
     if (!password) return setError('Please enter your password.')
     if (mode === 'register' && name.trim() === '') return setError('Please enter your name.')
+    if (mode === 'register' && !consent) return setError('Please acknowledge the account and privacy terms to continue.')
     if (mode === 'register' && password.length < 8) return setError('Password must be at least 8 characters.')
     if (mode === 'register' && password !== confirm) return setError("Passwords don't match.")
     if (mode === 'register' && !captchaSolved && firebaseConfigured && auth) return setError('Please complete the security check before creating your account.')
@@ -399,16 +407,17 @@ function AuthScreen() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
+    <div className="auth-page auth-page-redesign">
+      <div className="auth-card auth-card-redesign">
+        {onBack && <button className="auth-back" onClick={onBack}>← Back to StudyBridge</button>}
         <Brand />
         <div className="auth-copy">
           <p className="eyebrow">{mode === 'register' ? 'START SMALL, GO FAR' : mode === 'reset' ? 'RESET YOUR ACCESS' : 'WELCOME BACK'}</p>
-          <h1>{mode === 'register' ? 'Create your account.' : mode === 'reset' ? 'Reset your password.' : 'Back to your plan.'}</h1>
-          <p className="auth-muted">{mode === 'register' ? 'A clean, secure space for your study plan and progress.' : 'Keep moving forward with your personal study space.'}</p>
+          <h1>{mode === 'register' ? 'Create your account.' : mode === 'reset' ? 'Reset your password.' : 'Welcome back.'}</h1>
+          <p className="auth-muted">{mode === 'register' ? 'Create a calm space for your study plan and progress.' : mode === 'reset' ? 'We’ll help you get back into your study space.' : 'Continue your journey to better grades.'}</p>
         </div>
 
-        {mode !== 'reset' && (
+        {mode !== 'reset' && firebaseConfigured && auth && (
           <>
             <button className="google-button" onClick={googleLogin} disabled={busy}>
               <GoogleIcon /> Continue with Google
@@ -440,13 +449,15 @@ function AuthScreen() {
             <input placeholder="Confirm password" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
           )}
 
+          {mode === 'register' && <label className="auth-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /><span>I agree to the Terms of Service and acknowledge the Privacy Policy.</span></label>}
+
           {firebaseConfigured && auth && mode !== 'login' && <div ref={recaptchaRef} className="recaptcha-wrap" />}
 
           {error && <div className="form-error">{error}</div>}
           {notice && <div className="form-notice">{notice}</div>}
 
           <button className="primary-button full" disabled={busy}>
-            {busy ? 'Please wait...' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset email' : 'Log in'} <ArrowRight size={17} />
+            {busy ? 'Please wait...' : mode === 'register' ? 'Create account' : mode === 'reset' ? 'Send reset email' : 'Sign in'} <ArrowRight size={17} />
           </button>
         </form>
 
@@ -457,6 +468,7 @@ function AuthScreen() {
             {mode === 'login' ? 'Create an account' : 'Already have an account? Log in'}
           </button>
         </div>
+        {mode !== 'reset' && <p className="auth-security"><span><Check size={13} /></span>Your study details stay connected to your account.</p>}
       </div>
     </div>
   )
