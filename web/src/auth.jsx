@@ -412,15 +412,15 @@ function AuthScreen({ initialMode = 'login', onBack }) {
         <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
           <defs>
             <linearGradient id="auth-sky" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f6f8f5" /><stop offset=".58" stopColor="#edf3f1" /><stop offset="1" stopColor="#e0eeeb" /></linearGradient>
-            <linearGradient id="auth-mountain-back" x1=".15" y1=".1" x2=".85" y2="1"><stop stopColor="#95c4c6" /><stop offset="1" stopColor="#4b8991" /></linearGradient>
-            <linearGradient id="auth-mountain-front" x1="0" y1="0" x2=".85" y2="1"><stop stopColor="#477f86" /><stop offset="1" stopColor="#155563" /></linearGradient>
+            <linearGradient id="auth-mountain-back" x1=".15" y1=".1" x2=".85" y2="1"><stop stopColor="#83b2b3" /><stop offset=".55" stopColor="#61999c" /><stop offset="1" stopColor="#4a858a" /></linearGradient>
+            <linearGradient id="auth-mountain-front" x1="0" y1="0" x2=".85" y2="1"><stop stopColor="#39757b" /><stop offset="1" stopColor="#1d5961" /></linearGradient>
           </defs>
           <rect width="1200" height="760" fill="url(#auth-sky)" />
           <circle cx="1120" cy="-30" r="140" fill="#dcebea" opacity=".82" />
           <circle cx="15" cy="795" r="155" fill="#e1eeeb" opacity=".85" />
           <path d="M760 600 C812 533 854 514 905 514 C953 514 982 532 1029 501 C1077 469 1101 447 1140 458 C1168 466 1182 483 1200 491 L1200 760 L760 760Z" fill="#d5e6e2" />
           <path d="M817 610 L927 526 L971 543 L1032 470 L1070 494 L1126 375 L1161 441 L1200 409 L1200 760 L817 760Z" fill="url(#auth-mountain-back)" />
-          <path d="M973 543 L1032 470 L1061 493 L1126 375 L1151 437 L1200 405 L1200 760 L959 760Z" fill="#70a8ad" opacity=".7" />
+          <path d="M973 543 L1032 470 L1061 493 L1126 375 L1151 437 L1200 405 L1200 760 L959 760Z" fill="#6b999c" opacity=".76" />
           <path d="M770 655 L901 575 L966 599 L1043 526 L1101 548 L1200 480 L1200 760 L770 760Z" fill="url(#auth-mountain-front)" />
           <path d="M1126 375 L1126 334 M1126 337 L1147 344 L1126 352Z" fill="#176b87" />
           <path d="M1210 577 C1153 574 1111 577 1072 602 C1025 631 1037 650 1097 659 C1152 667 1163 684 1131 703 C1097 723 1034 723 1026 747 C1022 762 1040 773 1065 783" fill="none" stroke="#f7f8f6" strokeWidth="48" strokeLinecap="round" />
