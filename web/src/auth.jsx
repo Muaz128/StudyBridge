@@ -429,10 +429,9 @@ function AuthScreen({ initialMode = 'login', onBack }) {
         </svg>
       </div>
       <div className="auth-landscape-note" aria-hidden="true"><span>Same<br />goals.<br />Better<br />tools.</span><i /></div>
-      <button type="button" className="auth-home-link" onClick={onBack}><ArrowLeft size={14} /> Back to home</button>
+      <button type="button" className="auth-back-arrow" onClick={() => mode === 'login' ? onBack?.() : setMode('login')} aria-label={mode === 'login' ? 'Back to home' : 'Back to sign in'} title={mode === 'login' ? 'Back to home' : 'Back to sign in'}><ArrowLeft size={19} /></button>
       <div className="auth-card auth-card-redesign">
         <button type="button" className="auth-brand-home" onClick={onBack} aria-label="Back to StudyBridge home"><Brand /></button>
-        {mode === 'register' && <button type="button" className="auth-mini-back" onClick={() => setMode('login')}>← Back to sign in</button>}
         <div className="auth-copy">
           <p className="eyebrow">{mode === 'register' ? 'START SMALL, GO FAR' : mode === 'reset' ? 'RESET YOUR ACCESS' : 'WELCOME BACK'}</p>
           <h1>{mode === 'register' ? 'Create your account.' : mode === 'reset' ? 'Reset your password.' : 'Welcome back'}</h1>

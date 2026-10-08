@@ -228,3 +228,5 @@ button{border:0}
 .landing-nav .landing-login:hover{background:#eaf3f1!important;color:#123b4a!important}
 .auth-home-link{position:fixed;z-index:5;top:18px;left:20px;display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #bdd4d5;border-radius:7px;background:rgba(255,255,255,.92);color:#123b4a;font-size:11px;font-weight:700;box-shadow:0 3px 12px rgba(18,59,74,.08)}.auth-home-link:hover{background:#eaf3f1;color:#176b87;border-color:#94bcbd}
 @media(max-width:480px){.auth-home-link{top:10px;left:10px;padding:7px 9px;font-size:10px}}
+.auth-back-arrow{position:fixed;z-index:6;top:14px;left:14px;width:34px;height:34px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#172b34}.auth-back-arrow:hover{background:rgba(255,255,255,.65);color:#123b4a}.auth-back-arrow:focus-visible{outline:2px solid #176b87;outline-offset:2px}
+@media(max-width:480px){.auth-back-arrow{top:8px;left:8px;width:32px;height:32px}}
