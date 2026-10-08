@@ -212,8 +212,8 @@ export function AuthGate({ children }) {
     return unsubscribe
   }, [])
 
-  if (user) return React.cloneElement(children, { user })
   if (publicView === 'landing') return <LandingPage onLogin={() => { setAuthMode('login'); setPublicView('auth') }} onRegister={() => { setAuthMode('register'); setPublicView('auth') }} />
+  if (user) return React.cloneElement(children, { user })
   if (user === undefined) return <div className="auth-loading">Checking your account...</div>
   if (!firebaseConfigured) return <SetupNotice onBack={() => setPublicView('landing')} />
   if (!user) return <AuthScreen initialMode={authMode} onBack={() => setPublicView('landing')} />
