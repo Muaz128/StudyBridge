@@ -2,7 +2,7 @@
 import { browserLocalPersistence, createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, RecaptchaVerifier, sendEmailVerification, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth'
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db, firebaseConfigured, firebaseConfigError } from './firebase'
-import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import LandingPage from './landing'
 
 const LOCAL_USER_KEY = 'studybridge-local-user'
@@ -429,6 +429,7 @@ function AuthScreen({ initialMode = 'login', onBack }) {
         </svg>
       </div>
       <div className="auth-landscape-note" aria-hidden="true"><span>Same<br />goals.<br />Better<br />tools.</span><i /></div>
+      <button type="button" className="auth-home-link" onClick={onBack}><ArrowLeft size={14} /> Back to home</button>
       <div className="auth-card auth-card-redesign">
         <button type="button" className="auth-brand-home" onClick={onBack} aria-label="Back to StudyBridge home"><Brand /></button>
         {mode === 'register' && <button type="button" className="auth-mini-back" onClick={() => setMode('login')}>← Back to sign in</button>}
