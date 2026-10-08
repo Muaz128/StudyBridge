@@ -431,6 +431,7 @@ function AuthScreen({ initialMode = 'login', onBack }) {
       <div className="auth-landscape-note" aria-hidden="true"><span>Same<br />goals.<br />Better<br />tools.</span><i /></div>
       <div className="auth-card auth-card-redesign">
         <button type="button" className="auth-brand-home" onClick={onBack} aria-label="Back to StudyBridge home"><Brand /></button>
+        {mode === 'register' && <button type="button" className="auth-mini-back" onClick={() => setMode('login')}>← Back to sign in</button>}
         <div className="auth-copy">
           <p className="eyebrow">{mode === 'register' ? 'START SMALL, GO FAR' : mode === 'reset' ? 'RESET YOUR ACCESS' : 'WELCOME BACK'}</p>
           <h1>{mode === 'register' ? 'Create your account.' : mode === 'reset' ? 'Reset your password.' : 'Welcome back'}</h1>
@@ -486,9 +487,7 @@ function AuthScreen({ initialMode = 'login', onBack }) {
 
         <div className="auth-links">
           {mode === 'reset' && <button onClick={() => setMode('login')}>Back to login</button>}
-          <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-            {mode === 'login' ? <>Don't have an account? <strong>Create one</strong></> : 'Already have an account? Log in'}
-          </button>
+          {mode === 'login' && <button onClick={() => setMode('register')}>Don't have an account? <strong>Create one</strong></button>}
         </div>
         {mode !== 'reset' && <p className="auth-security"><span><Check size={13} /></span>Your study details stay connected to your account.</p>}
       </div>
