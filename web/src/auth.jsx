@@ -2,7 +2,7 @@
 import { browserLocalPersistence, createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, RecaptchaVerifier, sendEmailVerification, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from 'firebase/auth'
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db, firebaseConfigured, firebaseConfigError } from './firebase'
-import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import LandingPage from './landing'
 
 const LOCAL_USER_KEY = 'studybridge-local-user'
@@ -408,12 +408,32 @@ function AuthScreen({ initialMode = 'login', onBack }) {
 
   return (
     <div className="auth-page auth-page-redesign">
+      <div className="auth-landscape" aria-hidden="true">
+        <svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="auth-sky" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f6f8f5" /><stop offset=".58" stopColor="#edf3f1" /><stop offset="1" stopColor="#e0eeeb" /></linearGradient>
+            <linearGradient id="auth-mountain-back" x1=".15" y1=".1" x2=".85" y2="1"><stop stopColor="#95c4c6" /><stop offset="1" stopColor="#4b8991" /></linearGradient>
+            <linearGradient id="auth-mountain-front" x1="0" y1="0" x2=".85" y2="1"><stop stopColor="#477f86" /><stop offset="1" stopColor="#155563" /></linearGradient>
+          </defs>
+          <rect width="1200" height="760" fill="url(#auth-sky)" />
+          <circle cx="1120" cy="-30" r="190" fill="#dcebea" opacity=".82" />
+          <circle cx="30" cy="790" r="175" fill="#e1eeeb" opacity=".85" />
+          <path d="M675 590 C730 528 770 494 820 487 C872 474 910 501 951 482 C1014 454 1049 410 1097 419 C1140 428 1171 468 1200 475 L1200 760 L675 760Z" fill="#d5e6e2" />
+          <path d="M736 590 L850 491 L897 519 L1032 363 L1080 430 L1130 300 L1200 384 L1200 760 L736 760Z" fill="url(#auth-mountain-back)" />
+          <path d="M973 411 L1032 363 L1050 392 L1130 300 L1151 365 L1200 331 L1200 760 L950 760Z" fill="#70a8ad" opacity=".68" />
+          <path d="M718 652 L875 557 L941 586 L1042 486 L1122 531 L1200 460 L1200 760 L718 760Z" fill="url(#auth-mountain-front)" />
+          <path d="M1100 303 L1100 267 M1100 269 L1120 276 L1100 284Z" fill="#176b87" />
+          <path d="M1199 493 C1148 500 1121 522 1083 548 C1046 574 1070 592 1113 599 C1167 607 1162 640 1101 653 C1034 668 1004 694 1037 716 C1060 731 1090 742 1123 760 L1200 760Z" fill="#f7f8f6" />
+          <path d="M1172 523 C1128 539 1091 565 1113 579 C1136 594 1182 604 1156 628 C1128 654 1047 667 1034 693" fill="none" stroke="#ffffff" strokeWidth="2" opacity=".48" />
+          <g fill="#245f68" opacity=".78"><path d="M1180 510l13-29 13 29h-7v19h-12v-19z"/><path d="M1160 548l9-19 9 19h-5v14h-8v-14z"/><path d="M1192 570l8-17 8 17h-4v13h-8v-13z"/></g>
+        </svg>
+      </div>
+      <div className="auth-landscape-note" aria-hidden="true"><span>Same<br />goals.<br />Better<br />tools.</span><i /></div>
       <div className="auth-card auth-card-redesign">
-        {onBack && <button className="auth-back" onClick={onBack}>← Back to StudyBridge</button>}
-        <Brand />
+        <button type="button" className="auth-brand-home" onClick={onBack} aria-label="Back to StudyBridge home"><Brand /></button>
         <div className="auth-copy">
           <p className="eyebrow">{mode === 'register' ? 'START SMALL, GO FAR' : mode === 'reset' ? 'RESET YOUR ACCESS' : 'WELCOME BACK'}</p>
-          <h1>{mode === 'register' ? 'Create your account.' : mode === 'reset' ? 'Reset your password.' : 'Welcome back.'}</h1>
+          <h1>{mode === 'register' ? 'Create your account.' : mode === 'reset' ? 'Reset your password.' : 'Welcome back'}</h1>
           <p className="auth-muted">{mode === 'register' ? 'Create a calm space for your study plan and progress.' : mode === 'reset' ? 'We’ll help you get back into your study space.' : 'Continue your journey to better grades.'}</p>
         </div>
 
@@ -422,7 +442,7 @@ function AuthScreen({ initialMode = 'login', onBack }) {
             <button className="google-button" onClick={googleLogin} disabled={busy}>
               <GoogleIcon /> Continue with Google
             </button>
-            <div className="divider"><span>or use email</span></div>
+            <div className="divider"><span>or</span></div>
           </>
         )}
 
@@ -430,10 +450,11 @@ function AuthScreen({ initialMode = 'login', onBack }) {
           {mode === 'register' && <input placeholder="Full name" value={name} onChange={e => setName(e.target.value)} autoComplete="name" />}
           {mode === 'register' && <input placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />}
           {mode === 'register' && <input placeholder="Phone number (optional)" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" />}
-          <input placeholder="Email address" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
+          <label className="auth-field"><Mail size={15} /><input aria-label="Email address" placeholder="Email address" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></label>
 
           {mode !== 'reset' && (
             <div className="password-field">
+              <LockKeyhole size={15} className="password-leading-icon" />
               <input
                 placeholder="Password"
                 type={show ? 'text' : 'password'}
@@ -453,6 +474,8 @@ function AuthScreen({ initialMode = 'login', onBack }) {
 
           {firebaseConfigured && auth && mode !== 'login' && <div ref={recaptchaRef} className="recaptcha-wrap" />}
 
+          {mode === 'login' && <button type="button" className="auth-forgot" onClick={() => setMode('reset')}>Forgot password?</button>}
+
           {error && <div className="form-error">{error}</div>}
           {notice && <div className="form-notice">{notice}</div>}
 
@@ -462,10 +485,9 @@ function AuthScreen({ initialMode = 'login', onBack }) {
         </form>
 
         <div className="auth-links">
-          {mode === 'login' && <button onClick={() => setMode('reset')}>Forgot password?</button>}
           {mode === 'reset' && <button onClick={() => setMode('login')}>Back to login</button>}
           <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-            {mode === 'login' ? 'Create an account' : 'Already have an account? Log in'}
+            {mode === 'login' ? <>Don't have an account? <strong>Create one</strong></> : 'Already have an account? Log in'}
           </button>
         </div>
         {mode !== 'reset' && <p className="auth-security"><span><Check size={13} /></span>Your study details stay connected to your account.</p>}
