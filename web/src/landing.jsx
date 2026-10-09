@@ -50,7 +50,45 @@ export default function LandingPage({ onLogin, onRegister }) {
   const [demoOpen, setDemoOpen] = useState(false)
   const pageRef = useRef(null)
   const previewRef = useRef(null)
+  const demoButtonRef = useRef(null)
+  const demoDialogRef = useRef(null)
   const closeMenu = () => setMenuOpen(false)
+
+  useEffect(() => {
+    if (!demoOpen) return
+
+    const trigger = demoButtonRef.current
+    const dialog = demoDialogRef.current
+    const getFocusable = () => dialog?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])') || []
+    getFocusable()[0]?.focus()
+
+    const keepFocusInDialog = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setDemoOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+
+      const focusable = getFocusable()
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', keepFocusInDialog)
+    return () => {
+      document.removeEventListener('keydown', keepFocusInDialog)
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [demoOpen])
   useEffect(() => {
     const page = pageRef.current
     if (!page || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -87,11 +125,11 @@ export default function LandingPage({ onLogin, onRegister }) {
   return <div className="landing-page" ref={pageRef}>
     <div className="landing-firstfold" id="top">
     <header className="landing-header"><a href="#top" className="landing-brand" aria-label="StudyBridge home" onClick={closeMenu}><Mark /><strong>StudyBridge</strong></a>
-      <button className="landing-menu-toggle" onClick={() => setMenuOpen(value => !value)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={menuOpen ? 'landing-nav open' : 'landing-nav'} aria-label="Main navigation"><a href="#features" onClick={closeMenu}>Features</a><a href="#pricing" onClick={closeMenu}>Pricing</a><a href="#about" onClick={closeMenu}>About</a><button className="landing-login" onClick={() => { closeMenu(); onLogin() }}>Log in</button><button className="landing-button small" onClick={() => { closeMenu(); onRegister() }}>Get Started Free <ArrowRight size={15} /></button></nav>
+      <button className="landing-menu-toggle" onClick={() => setMenuOpen(value => !value)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="landing-navigation">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+      <nav id="landing-navigation" className={menuOpen ? 'landing-nav open' : 'landing-nav'} aria-label="Main navigation"><a href="#features" onClick={closeMenu}>Features</a><a href="#pricing" onClick={closeMenu}>Pricing</a><a href="#about" onClick={closeMenu}>About</a><button className="landing-login" onClick={() => { closeMenu(); onLogin() }}>Log in</button><button className="landing-button small" onClick={() => { closeMenu(); onRegister() }}>Get Started Free <ArrowRight size={15} /></button></nav>
     </header>
     <div className="landing-main">
-      <section className="landing-hero" onPointerMove={movePreview} onPointerLeave={resetPreview}><div className="hero-scenery" aria-hidden="true"><div className="scene-window"><i /><i /></div><div className="scene-plant"><i /><i /><i /><i /><i /><b /></div><div className="scene-books"><i /><i /><i /></div><div className="scene-desk" /><div className="scene-note">Better grades.<br />Bigger dreams.<svg viewBox="0 0 120 18"><path d="M3 13C34 4 75 4 116 10" /></svg></div></div><div className="hero-copy landing-reveal"><h1>Study Smarter.<br />Know <em>What’s Next.</em></h1><p className="hero-description">StudyBridge is your personal academic operating system. Track your progress, plan your study time, and get AI-powered guidance to reach your goals.</p><div className="hero-actions"><button className="landing-button" onClick={onRegister}>Get Started Free <ArrowRight size={16} /></button><button className="landing-demo-button" onClick={() => setDemoOpen(true)}><span><Play size={13} fill="currentColor" /></span> Watch Demo</button></div></div>
+      <section className="landing-hero" onPointerMove={movePreview} onPointerLeave={resetPreview}><div className="hero-scenery" aria-hidden="true"><div className="scene-window"><i /><i /></div><div className="scene-plant"><i /><i /><i /><i /><i /><b /></div><div className="scene-books"><i /><i /><i /></div><div className="scene-desk" /><div className="scene-note">Better grades.<br />Bigger dreams.<svg viewBox="0 0 120 18"><path d="M3 13C34 4 75 4 116 10" /></svg></div></div><div className="hero-copy landing-reveal"><h1>Study Smarter.<br />Know <em>What’s Next.</em></h1><p className="hero-description">StudyBridge is your personal academic operating system. Track your progress, plan your study time, and get AI-powered guidance to reach your goals.</p><div className="hero-actions"><button className="landing-button" onClick={onRegister}>Get Started Free <ArrowRight size={16} /></button><button ref={demoButtonRef} className="landing-demo-button" onClick={() => setDemoOpen(true)} aria-haspopup="dialog" aria-controls="studybridge-demo"><span><Play size={13} fill="currentColor" /></span> Watch Demo</button></div></div>
         <div className="hero-product landing-reveal" ref={previewRef}><ProductPreview /></div>
       </section>
       <section className="feature-ribbon landing-reveal" aria-label="StudyBridge benefits">{features.map(([Icon, title, text]) => <article key={title}><span className="ribbon-icon"><Icon size={17} /></span><div><strong>{title}</strong><p>{text.split('.')[0]}</p></div></article>)}</section>
@@ -105,7 +143,7 @@ export default function LandingPage({ onLogin, onRegister }) {
       <section className="pricing-section landing-reveal" id="pricing"><div className="section-title"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>Start free. Keep your options open.</h2><p>Core planning tools are here to help you build a routine, without a paywall around the basics.</p></div><div className="pricing-grid"><article className="price-card"><div><span className="price-label">FREE</span><h3>Your study essentials</h3><p>Everything you need to create a clear plan and build steady habits.</p></div><ul>{['Planner and task list', 'Subjects and grade tracking', 'Focus timer and session history', 'Goals and progress overview'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><button className="landing-button price-cta" onClick={onRegister}>Get started free <ArrowRight size={15} /></button></article><article className="price-card planned"><div><span className="price-label">ON THE ROADMAP</span><h3>StudyBridge Pro</h3><p>Advanced study tools are being explored for a future plan.</p></div><ul>{['More adaptive practice', 'Deeper progress insights', 'Guided exam preparation', 'Additional planning support'].map(x => <li key={x}><Sparkles size={15} />{x}</li>)}</ul><span className="planned-note">Planned · pricing not yet set</span></article></div></section>
       <section className="landing-cta landing-reveal"><span className="cta-decoration"><ArrowDown size={20} /></span><span className="section-kicker">ONE SMALL STEP IS A GOOD START</span><h2>Your goals deserve<br />a better plan.</h2><p>Build study habits that help you feel more prepared, one week at a time.</p><button className="landing-button light" onClick={onRegister}>Get started free <ArrowRight size={16} /></button></section>
     </main>
-    <footer className="landing-footer"><div className="footer-brand"><a href="#top" className="landing-brand"><Mark /><strong>StudyBridge</strong></a><p>A little more clarity for the work ahead.</p></div><div className="footer-links"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><button onClick={onLogin}>Log in</button><button onClick={onRegister}>Create account</button></div><small>© {new Date().getFullYear()} StudyBridge</small></footer>
-    {demoOpen && <div className="demo-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDemoOpen(false) }}><section className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title"><button className="demo-close" onClick={() => setDemoOpen(false)} aria-label="Close demo"><X size={19} /></button><span className="section-kicker">A QUICK LOOK</span><h2 id="demo-title">A little more clarity, from day one.</h2><p>This sample workspace shows how your plan can come together. Your account starts empty, and your own subjects, sessions, and tasks fill it in as you go.</p><ProductPreview /><div className="demo-actions"><button className="landing-button" onClick={() => { setDemoOpen(false); onRegister() }}>Create your workspace <ArrowRight size={15} /></button><button className="text-action" onClick={() => setDemoOpen(false)}>Close preview</button></div></section></div>}
+    <footer className="landing-footer"><div className="footer-brand"><a href="#top" className="landing-brand"><Mark /><strong>StudyBridge</strong></a><p>A little more clarity for the work ahead.</p><a className="hero-photo-credit" href="https://unsplash.com/photos/a-desk-with-a-notebook-headphones-and-a-potted-plant-T7yUACjd3hU" target="_blank" rel="noreferrer">Desk photo by Kelly Sikkema / Unsplash</a></div><div className="footer-links"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><button onClick={onLogin}>Log in</button><button onClick={onRegister}>Create account</button></div><small>© {new Date().getFullYear()} StudyBridge</small></footer>
+    {demoOpen && <div className="demo-backdrop" onClick={event => { if (event.target === event.currentTarget) setDemoOpen(false) }}><section ref={demoDialogRef} id="studybridge-demo" className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title" tabIndex={-1}><button className="demo-close" onClick={() => setDemoOpen(false)} aria-label="Close demo"><X size={19} /></button><span className="section-kicker">A QUICK LOOK</span><h2 id="demo-title">A little more clarity, from day one.</h2><p>This sample workspace shows how your plan can come together. Your account starts empty, and your own subjects, sessions, and tasks fill it in as you go.</p><ProductPreview /><div className="demo-actions"><button className="landing-button" onClick={() => { setDemoOpen(false); onRegister() }}>Create your workspace <ArrowRight size={15} /></button><button className="text-action" onClick={() => setDemoOpen(false)}>Close preview</button></div></section></div>}
   </div>
 }
