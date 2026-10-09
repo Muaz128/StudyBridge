@@ -56,3 +56,93 @@
 .hero-product{transform:none}
 .preview-wrap{transform:translate3d(var(--tilt-x,0px),var(--tilt-y,0px),0);transition:transform .18s ease-out}
 .preview-circle{font:inherit;border:2px solid #c5dddd;padding:0;cursor:pointer}
+
+/* Match the reference's two-line copy and let the desk frame the product. */
+@media(min-width:1100px){
+  .landing-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;padding-left:clamp(42px,7vw,108px);padding-right:clamp(42px,7vw,108px)}
+  .hero-copy{max-width:640px}
+  .hero-copy h1{max-width:none;font-size:clamp(48px,3.55vw,58px);line-height:1.08;letter-spacing:-.052em;font-weight:700;white-space:nowrap}
+  .hero-description{max-width:520px;font-size:14px;line-height:1.62}
+  .hero-actions{margin-top:18px}
+  .hero-product{width:min(100%,580px);justify-self:end}
+  .preview-wrap{max-width:580px;padding-bottom:39px}
+  .preview-body{min-height:330px}
+  .preview-window{transform:perspective(1300px) rotateY(-6deg) rotateX(1deg)}
+  .preview-wrap:after{height:30px;bottom:9px;background:linear-gradient(180deg,#d8e0df 0%,#9bafad 12%,#536b6c 35%,#344b4e 45%,#829797 57%,#d8dfd9 82%,#aab8b2 100%);clip-path:polygon(4% 0,96% 0,100% 52%,88% 100%,12% 100%,0 52%)}
+  .scene-books{left:8%;width:32%;bottom:13%}
+  .scene-note{z-index:3;right:1%;bottom:5%;font-size:17px}
+}
+@media(min-width:701px) and (max-width:1099px){
+  .landing-hero{grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);gap:18px;padding-left:34px;padding-right:34px}
+  .hero-copy h1{font-size:clamp(36px,4.5vw,48px);line-height:1.08;letter-spacing:-.05em}
+  .hero-product{width:100%;justify-self:end}
+  .preview-body{min-height:295px}
+}
+@media(max-width:700px){
+  .hero-copy h1{white-space:normal}
+  .hero-product{width:min(570px,100%)}
+  .preview-wrap:after{height:23px}
+}
+@media(min-width:1100px){.hero-product{width:min(100%,550px)}.preview-wrap{max-width:550px}}
+
+/* The generated photo supplies the soft human study-desk backdrop behind the HTML laptop. */
+.hero-scenery{background:linear-gradient(105deg,#f2f5f1,#e8efea)}
+.hero-scenery:before{content:'';position:absolute;inset:-4px;background-image:linear-gradient(90deg,#f4f6f2 0%,#f5f6f2d9 17%,#f5f6f222 50%,#ffffff08 100%),url('/images/study-desk.jpg');background-position:center;background-size:cover;filter:blur(1.4px) saturate(.86);opacity:.78}
+.scene-window,.scene-plant,.scene-books,.scene-desk{display:none}
+@media(max-width:700px){.hero-scenery:before{background-position:58% center;opacity:.52}}
+
+/* Use the same edge framing as the reference artwork at wide desktop sizes. */
+.landing-firstfold{width:calc(100% - 6vw);max-width:1800px}
+.landing-header{padding:0 clamp(30px,8vw,130px)}
+@media(min-width:1100px){
+  .landing-hero{padding-left:clamp(42px,7vw,140px);padding-right:clamp(20px,3vw,58px)}
+  .hero-copy h1{font-size:clamp(58px,4.1vw,78px)}
+  .hero-product{width:min(100%,670px)}
+  .preview-wrap{max-width:670px}
+  .feature-ribbon,.hero-stats{padding-left:clamp(25px,8vw,130px);padding-right:clamp(25px,8vw,130px)}
+}
+@media(max-width:700px){.landing-firstfold{width:100%;max-width:none;margin:0}}
+
+/* Scale the full composition with the viewport, as in the supplied wide mockup. */
+@media(min-width:1100px){
+  .landing-header{height:clamp(62px,5vw,98px);padding-left:clamp(30px,8vw,130px);padding-right:clamp(30px,8vw,130px)}
+  .landing-brand{gap:10px;font-size:clamp(14px,1.05vw,20px)}
+  .landing-mark{width:clamp(24px,2vw,38px);height:clamp(24px,2vw,38px);border-radius:10px}
+  .landing-mark i{width:58%;height:19%}
+  .landing-nav{gap:clamp(18px,2vw,36px)}
+  .landing-nav>a,.landing-nav button:not(.landing-button){font-size:clamp(10px,.72vw,14px)}
+  .landing-button.small{min-height:clamp(32px,2.45vw,46px);padding:0 clamp(12px,1vw,19px);font-size:clamp(9px,.64vw,12px)}
+  .landing-hero{min-height:clamp(620px,42vw,810px);align-items:start;padding-top:clamp(90px,9vw,180px)}
+  .hero-copy{padding:0}
+  .hero-copy h1{font-size:clamp(44px,4.1vw,78px)}
+  .hero-description{max-width:580px;font-size:clamp(14px,1.1vw,18px);line-height:1.7}
+  .hero-actions{margin-top:clamp(20px,1.7vw,32px);gap:clamp(10px,.8vw,16px)}
+  .hero-actions .landing-button,.hero-actions .landing-demo-button{min-height:clamp(42px,3vw,58px);padding:0 clamp(15px,1.25vw,24px);font-size:clamp(11px,.8vw,15px)}
+  .hero-product{margin-top:clamp(90px,9vw,180px)}
+  .preview-body{min-height:clamp(400px,24vw,460px)}
+  .preview-main{padding:clamp(20px,1.5vw,29px) clamp(20px,1.55vw,30px)}
+  .preview-greeting{margin-bottom:clamp(14px,1vw,20px)}
+  .preview-greeting h3{font-size:clamp(18px,1.15vw,22px)}
+  .preview-greeting p{font-size:clamp(9px,.58vw,11px)}
+  .preview-action{min-height:clamp(88px,5.6vw,108px);padding:clamp(14px,1vw,20px)}
+  .preview-action strong{font-size:clamp(13px,.9vw,17px)}
+  .preview-action span:not(.preview-circle){font-size:clamp(8px,.55vw,10px)}
+  .preview-stats{margin-top:clamp(9px,.7vw,13px);gap:clamp(7px,.55vw,11px)}
+  .preview-stats>div{padding:clamp(9px,.7vw,14px)}
+  .preview-stats span,.preview-stats b{font-size:clamp(8px,.53vw,10px)}
+  .preview-lower{margin-top:clamp(9px,.7vw,13px);gap:clamp(8px,.6vw,12px)}
+  .preview-lower>div{min-height:clamp(125px,7.3vw,150px);padding:clamp(10px,.7vw,14px)}
+  .preview-lower strong{font-size:clamp(9px,.58vw,11px)}
+  .preview-lower small{font-size:clamp(7px,.45vw,9px)}
+  .preview-bars{height:clamp(42px,2.8vw,54px)}
+  .feature-ribbon{min-height:clamp(110px,7.5vw,145px);padding-top:12px;padding-bottom:12px}
+  .feature-ribbon article{gap:clamp(9px,.75vw,14px);padding:12px clamp(8px,1vw,19px)}
+  .ribbon-icon{width:clamp(30px,2.2vw,42px);height:clamp(30px,2.2vw,42px)}
+  .ribbon-icon svg{width:clamp(15px,1vw,19px);height:clamp(15px,1vw,19px)}
+  .feature-ribbon strong{font-size:clamp(11px,.78vw,15px)}
+  .feature-ribbon p{font-size:clamp(8px,.56vw,11px)}
+  .hero-stats{min-height:clamp(90px,6vw,116px)}
+  .hero-stats strong{font-size:clamp(14px,.95vw,18px)}
+  .hero-stats span{font-size:clamp(9px,.58vw,11px)}
+}
+@media(min-width:1100px){.landing-hero{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)}}

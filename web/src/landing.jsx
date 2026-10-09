@@ -3,10 +3,10 @@ import { Activity, ArrowDown, ArrowRight, BarChart3, BookOpen, Brain, CalendarDa
 import './landing.css'
 
 const features = [
-  [BarChart3, 'Track grades', 'See where you stand and how each subject is moving toward your targets.'],
-  [CalendarDays, 'Plan smarter', 'Bring assignments, deadlines, and study blocks into one clear plan.'],
-  [Sparkles, 'Get guidance', 'Turn your subjects, goals, and upcoming work into a useful next step.'],
-  [Goal, 'Reach your goals', 'Build steady habits and see the progress you make along the way.']
+  [BarChart3, 'Track Grades', 'See your progress.'],
+  [CalendarDays, 'Plan Smarter', 'Stay organized.'],
+  [Sparkles, 'Get Guidance', 'AI study coach.'],
+  [Goal, 'Reach Your Goals', 'Build your future.']
 ]
 
 const capabilities = [
@@ -88,10 +88,10 @@ export default function LandingPage({ onLogin, onRegister }) {
     <div className="landing-firstfold" id="top">
     <header className="landing-header"><a href="#top" className="landing-brand" aria-label="StudyBridge home" onClick={closeMenu}><Mark /><strong>StudyBridge</strong></a>
       <button className="landing-menu-toggle" onClick={() => setMenuOpen(value => !value)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={menuOpen ? 'landing-nav open' : 'landing-nav'} aria-label="Main navigation"><a href="#features" onClick={closeMenu}>Features</a><a href="#pricing" onClick={closeMenu}>Pricing</a><a href="#about" onClick={closeMenu}>About</a><button className="landing-login" onClick={() => { closeMenu(); onLogin() }}>Log in</button><button className="landing-button small" onClick={() => { closeMenu(); onRegister() }}>Get started free <ArrowRight size={15} /></button></nav>
+      <nav className={menuOpen ? 'landing-nav open' : 'landing-nav'} aria-label="Main navigation"><a href="#features" onClick={closeMenu}>Features</a><a href="#pricing" onClick={closeMenu}>Pricing</a><a href="#about" onClick={closeMenu}>About</a><button className="landing-login" onClick={() => { closeMenu(); onLogin() }}>Log in</button><button className="landing-button small" onClick={() => { closeMenu(); onRegister() }}>Get Started Free <ArrowRight size={15} /></button></nav>
     </header>
     <div className="landing-main">
-      <section className="landing-hero" onPointerMove={movePreview} onPointerLeave={resetPreview}><div className="hero-scenery" aria-hidden="true"><div className="scene-window"><i /><i /></div><div className="scene-plant"><i /><i /><i /><i /><i /><b /></div><div className="scene-books"><i /><i /><i /></div><div className="scene-desk" /><div className="scene-note">Better grades.<br />Bigger dreams.<svg viewBox="0 0 120 18"><path d="M3 13C34 4 75 4 116 10" /></svg></div></div><div className="hero-copy landing-reveal"><h1>Study Smarter.<br />Know <em>What’s Next.</em></h1><p className="hero-description">StudyBridge is your personal academic workspace. Track your progress, plan your study time, and get AI-powered guidance to reach your goals.</p><div className="hero-actions"><button className="landing-button" onClick={onRegister}>Get started free <ArrowRight size={16} /></button><button className="landing-demo-button" onClick={() => setDemoOpen(true)}><span><Play size={13} fill="currentColor" /></span> Watch demo</button></div></div>
+      <section className="landing-hero" onPointerMove={movePreview} onPointerLeave={resetPreview}><div className="hero-scenery" aria-hidden="true"><div className="scene-window"><i /><i /></div><div className="scene-plant"><i /><i /><i /><i /><i /><b /></div><div className="scene-books"><i /><i /><i /></div><div className="scene-desk" /><div className="scene-note">Better grades.<br />Bigger dreams.<svg viewBox="0 0 120 18"><path d="M3 13C34 4 75 4 116 10" /></svg></div></div><div className="hero-copy landing-reveal"><h1>Study Smarter.<br />Know <em>What’s Next.</em></h1><p className="hero-description">StudyBridge is your personal academic operating system. Track your progress, plan your study time, and get AI-powered guidance to reach your goals.</p><div className="hero-actions"><button className="landing-button" onClick={onRegister}>Get Started Free <ArrowRight size={16} /></button><button className="landing-demo-button" onClick={() => setDemoOpen(true)}><span><Play size={13} fill="currentColor" /></span> Watch Demo</button></div></div>
         <div className="hero-product landing-reveal" ref={previewRef}><ProductPreview /></div>
       </section>
       <section className="feature-ribbon landing-reveal" aria-label="StudyBridge benefits">{features.map(([Icon, title, text]) => <article key={title}><span className="ribbon-icon"><Icon size={17} /></span><div><strong>{title}</strong><p>{text.split('.')[0]}</p></div></article>)}</section>
