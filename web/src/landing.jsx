@@ -149,7 +149,7 @@ const storyBeats = [
 function StudyStory() {
   return <section className="study-story" aria-label="How StudyBridge supports your study week">
     <div className="story-pin">
-      <div className="story-heading"><span className="story-kicker"><i /> A STUDY WEEK, IN THREE SMALL STEPS</span><h2>Make a little room<br />for <em>what comes next.</em></h2><p>Good study habits aren’t built in a day. They grow from a plan that meets you where you are.</p><div className="story-scroll-cue"><span /><small>SCROLL TO FOLLOW ALONG</small></div></div>
+      <div className="story-heading"><span className="story-kicker"><i /> A STUDY WEEK, IN THREE SMALL STEPS</span><h2>Make a little room<br />for <em>what comes next.</em></h2><p>Good study habits aren’t built in a day. They grow from a plan that meets you where you are.</p><div className="story-scroll-cue"><span /><small>SCROLL TO FOLLOW ALONG</small></div><div className="story-progress-indicator" aria-hidden="true"><i /></div></div>
       <div className="story-narrative">{storyBeats.map(({ number, eyebrow, title, body, tag }) => <article className="story-beat" key={number}>
         <span className="story-number">{number} <i /></span><small>{eyebrow}</small><h3>{title}</h3><p>{body}</p><span className="story-tag">{tag}</span>
       </article>)}</div>
@@ -242,16 +242,17 @@ export default function LandingPage({ onLogin, onRegister }) {
           trigger: story,
           pin: story.querySelector('.story-pin'),
           start: 'top top',
-          end: () => `+=${Math.max(1450, window.innerHeight * 2.15)}`,
-          scrub: 0.65,
+          end: () => `+=${Math.max(1050, window.innerHeight * 1.5)}`,
+          scrub: 0.35,
           anticipatePin: 1
         } })
-        timeline.to({}, { duration: 0.62 })
+        timeline.to({}, { duration: 0.24 })
         for (let index = 1; index < beats.length; index += 1) {
-          timeline.to([beats[index - 1], art[index - 1]], { autoAlpha: 0, y: -20, scale: 0.985, duration: 0.22 })
-          timeline.to([beats[index], art[index]], { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, stagger: 0.04 }, '<0.08')
-          timeline.to({}, { duration: 0.62 })
+          timeline.to([beats[index - 1], art[index - 1]], { autoAlpha: 0, y: -24, scale: 0.96, duration: 0.18 })
+          timeline.to([beats[index], art[index]], { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, stagger: 0.03 }, '<0.06')
+          timeline.to({}, { duration: 0.24 })
         }
+        timeline.fromTo(story.querySelector('.story-progress-indicator i'), { scaleX: 0 }, { scaleX: 1, duration: timeline.duration(), ease: 'none' }, 0)
         return () => timeline.scrollTrigger?.kill()
       })
     })
@@ -287,9 +288,9 @@ export default function LandingPage({ onLogin, onRegister }) {
     </div>
     </div>
     <main>
+      <StudyStory />
       <section className="value-section landing-reveal" id="about"><div className="value-heading"><span className="section-kicker">MADE FOR YOUR REAL SCHOOL WEEK</span><h2>Your academic journey,<br /><em>all in one place.</em></h2><p>When your work, goals, and study time live together, it’s easier to decide what deserves your attention next.</p><a className="inline-link" href="#how-it-works">See how it works <ArrowRight size={15} /></a></div><div className="value-list">{['Stay on top of assignments and deadlines', 'Understand grades and subject progress', 'Give difficult topics a little more attention', 'Build a study rhythm that fits your life'].map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, '0')}</span><strong>{item}</strong><CheckCircle2 size={17} /></div>)}</div></section>
       <FeatureShowcase />
-      <StudyStory />
       <section className="steps-section landing-reveal" id="how-it-works"><div className="section-title"><span className="section-kicker">GET STARTED IN THREE STEPS</span><h2>Start where you are.</h2></div><div className="steps-grid"><article><span>01</span><h3>Add your study details</h3><p>Set up subjects, targets, and goals that make sense for you.</p></article><article><span>02</span><h3>Make a plan</h3><p>Organize schoolwork and find time for the next useful study session.</p></article><article><span>03</span><h3>Learn as you go</h3><p>Review your progress and adjust your plan as the term changes.</p></article></div></section>
       <section className="pricing-section landing-reveal" id="pricing"><div className="section-title"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>Start free. Keep your options open.</h2><p>Core planning tools are here to help you build a routine, without a paywall around the basics.</p></div><div className="pricing-grid"><article className="price-card"><div><span className="price-label">FREE</span><h3>Your study essentials</h3><p>Everything you need to create a clear plan and build steady habits.</p></div><ul>{['Planner and task list', 'Subjects and grade tracking', 'Focus timer and session history', 'Goals and progress overview'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><button className="landing-button price-cta" onClick={onRegister}>Get started free <ArrowRight size={15} /></button></article><article className="price-card planned"><div><span className="price-label">ON THE ROADMAP</span><h3>StudyBridge Pro</h3><p>Advanced study tools are being explored for a future plan.</p></div><ul>{['More adaptive practice', 'Deeper progress insights', 'Guided exam preparation', 'Additional planning support'].map(x => <li key={x}><Sparkles size={15} />{x}</li>)}</ul><span className="planned-note">Planned · pricing not yet set</span></article></div></section>
       <section className="landing-cta landing-reveal"><span className="cta-decoration"><ArrowDown size={20} /></span><span className="section-kicker">ONE SMALL STEP IS A GOOD START</span><h2>Your goals deserve<br />a better plan.</h2><p>Build study habits that help you feel more prepared, one week at a time.</p><button className="landing-button light" onClick={onRegister}>Get started free <ArrowRight size={16} /></button></section>
