@@ -140,6 +140,28 @@ function FeatureShowcase() {
   </section>
 }
 
+const storyBeats = [
+  { number: '01', eyebrow: 'MAKE SPACE FOR WHAT MATTERS', title: 'A week with a little more shape.', body: 'Bring classes, deadlines, and study blocks into one plan you can adjust as life happens.', tag: 'PLAN YOUR WEEK', icon: CalendarDays },
+  { number: '02', eyebrow: 'START WITH ONE THING', title: 'Find your focus, one session at a time.', body: 'Choose a task, set a gentle timer, and give yourself a clear place to begin.', tag: '25 MINUTES · ONE TOPIC', icon: Focus },
+  { number: '03', eyebrow: 'NOTICE THE SMALL WINS', title: 'Progress grows from showing up.', body: 'See your study rhythm take shape and use it to decide what would help next.', tag: 'YOUR PACE, YOUR PROGRESS', icon: BarChart3 }
+]
+
+function StudyStory() {
+  return <section className="study-story" aria-label="How StudyBridge supports your study week">
+    <div className="story-pin">
+      <div className="story-heading"><span className="story-kicker"><i /> A STUDY WEEK, IN THREE SMALL STEPS</span><h2>Make a little room<br />for <em>what comes next.</em></h2><p>Good study habits aren’t built in a day. They grow from a plan that meets you where you are.</p><div className="story-scroll-cue"><span /><small>SCROLL TO FOLLOW ALONG</small></div></div>
+      <div className="story-narrative">{storyBeats.map(({ number, eyebrow, title, body, tag }) => <article className="story-beat" key={number}>
+        <span className="story-number">{number} <i /></span><small>{eyebrow}</small><h3>{title}</h3><p>{body}</p><span className="story-tag">{tag}</span>
+      </article>)}</div>
+      <div className="story-stage" aria-hidden="true">{storyBeats.map(({ number, icon: Icon }) => <div className={`story-art story-art-${number}`} key={number}>
+        {number === '01' && <div className="story-planner"><div className="story-art-head"><span><Icon size={15} /> MY WEEK</span><b>OCTOBER <ArrowRight size={12} /></b></div><div className="story-days">{['M', 'T', 'W', 'T', 'F'].map((day, i) => <span key={`${day}-${i}`}>{day}<i>{5 + i}</i></span>)}</div><div className="story-calendar-grid">{['Math review', '', 'Biology notes', '', 'Reading', '', 'Focus block', '', 'Practice set', '', '', 'English', '', 'Review', 'Plan ahead'].map((label, i) => <span className={label ? `has-event event-${i % 4}` : ''} key={i}>{label}</span>)}</div><div className="story-plan-note"><span><Check size={13} /></span><div><b>A plan that bends with you</b><small>Move a block when your week changes.</small></div></div></div>}
+        {number === '02' && <div className="story-focus-art"><div className="story-focus-orbit"><span /><div><small>ONE THING AT A TIME</small><strong>25<span>:00</span></strong><i>FOCUS SESSION</i></div></div><div className="story-focus-note"><span><Icon size={16} /></span><div><small>UP NEXT</small><b>Review one topic</b><i>Start with what feels tricky.</i></div><ArrowRight size={15} /></div><div className="story-floating-word">just begin</div></div>}
+        {number === '03' && <div className="story-progress-art"><div className="story-progress-head"><span>YOUR SUBJECTS</span><b>THIS TERM</b></div>{[['Mathematics', 82, 'teal'], ['Biology', 68, 'sage'], ['English', 74, 'gold']].map(([subject, value, tone]) => <div className="story-progress-row" key={subject}><div><span>{subject}</span><b>{value}%</b></div><i><span className={tone} style={{ width: `${value}%` }} /></i></div>)}<div className="story-chart"><div><small>STUDY TIME THIS WEEK</small><strong>Showing up adds up.</strong></div><div className="story-chart-bars">{[28, 42, 34, 66, 49, 76, 60].map((height, i) => <i key={i} style={{ height: `${height}%` }} />)}</div><div className="story-chart-days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div></div>}
+      </div>)}</div>
+    </div>
+  </section>
+}
+
 export default function LandingPage({ onLogin, onRegister }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
@@ -202,6 +224,39 @@ export default function LandingPage({ onLogin, onRegister }) {
     reveals.forEach(element => observer.observe(element))
     return () => observer.disconnect()
   }, [])
+  useEffect(() => {
+    const story = pageRef.current?.querySelector('.study-story')
+    if (!story) return
+    let media
+    let disposed = false
+    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapModule, triggerModule]) => {
+      if (disposed) return
+      const { gsap } = gsapModule
+      gsap.registerPlugin(triggerModule.ScrollTrigger)
+      media = gsap.matchMedia()
+      media.add('(min-width: 760px) and (prefers-reduced-motion: no-preference)', () => {
+        const beats = gsap.utils.toArray('.story-beat', story)
+        const art = gsap.utils.toArray('.story-art', story)
+        gsap.set([...beats.slice(1), ...art.slice(1)], { autoAlpha: 0, y: 24, scale: 0.985 })
+        const timeline = gsap.timeline({ scrollTrigger: {
+          trigger: story,
+          pin: story.querySelector('.story-pin'),
+          start: 'top top',
+          end: () => `+=${Math.max(1450, window.innerHeight * 2.15)}`,
+          scrub: 0.65,
+          anticipatePin: 1
+        } })
+        timeline.to({}, { duration: 0.62 })
+        for (let index = 1; index < beats.length; index += 1) {
+          timeline.to([beats[index - 1], art[index - 1]], { autoAlpha: 0, y: -20, scale: 0.985, duration: 0.22 })
+          timeline.to([beats[index], art[index]], { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, stagger: 0.04 }, '<0.08')
+          timeline.to({}, { duration: 0.62 })
+        }
+        return () => timeline.scrollTrigger?.kill()
+      })
+    })
+    return () => { disposed = true; media?.revert() }
+  }, [])
 
   const movePreview = event => {
     if (!previewRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -234,6 +289,7 @@ export default function LandingPage({ onLogin, onRegister }) {
     <main>
       <section className="value-section landing-reveal" id="about"><div className="value-heading"><span className="section-kicker">MADE FOR YOUR REAL SCHOOL WEEK</span><h2>Your academic journey,<br /><em>all in one place.</em></h2><p>When your work, goals, and study time live together, it’s easier to decide what deserves your attention next.</p><a className="inline-link" href="#how-it-works">See how it works <ArrowRight size={15} /></a></div><div className="value-list">{['Stay on top of assignments and deadlines', 'Understand grades and subject progress', 'Give difficult topics a little more attention', 'Build a study rhythm that fits your life'].map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, '0')}</span><strong>{item}</strong><CheckCircle2 size={17} /></div>)}</div></section>
       <FeatureShowcase />
+      <StudyStory />
       <section className="steps-section landing-reveal" id="how-it-works"><div className="section-title"><span className="section-kicker">GET STARTED IN THREE STEPS</span><h2>Start where you are.</h2></div><div className="steps-grid"><article><span>01</span><h3>Add your study details</h3><p>Set up subjects, targets, and goals that make sense for you.</p></article><article><span>02</span><h3>Make a plan</h3><p>Organize schoolwork and find time for the next useful study session.</p></article><article><span>03</span><h3>Learn as you go</h3><p>Review your progress and adjust your plan as the term changes.</p></article></div></section>
       <section className="pricing-section landing-reveal" id="pricing"><div className="section-title"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>Start free. Keep your options open.</h2><p>Core planning tools are here to help you build a routine, without a paywall around the basics.</p></div><div className="pricing-grid"><article className="price-card"><div><span className="price-label">FREE</span><h3>Your study essentials</h3><p>Everything you need to create a clear plan and build steady habits.</p></div><ul>{['Planner and task list', 'Subjects and grade tracking', 'Focus timer and session history', 'Goals and progress overview'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><button className="landing-button price-cta" onClick={onRegister}>Get started free <ArrowRight size={15} /></button></article><article className="price-card planned"><div><span className="price-label">ON THE ROADMAP</span><h3>StudyBridge Pro</h3><p>Advanced study tools are being explored for a future plan.</p></div><ul>{['More adaptive practice', 'Deeper progress insights', 'Guided exam preparation', 'Additional planning support'].map(x => <li key={x}><Sparkles size={15} />{x}</li>)}</ul><span className="planned-note">Planned · pricing not yet set</span></article></div></section>
       <section className="landing-cta landing-reveal"><span className="cta-decoration"><ArrowDown size={20} /></span><span className="section-kicker">ONE SMALL STEP IS A GOOD START</span><h2>Your goals deserve<br />a better plan.</h2><p>Build study habits that help you feel more prepared, one week at a time.</p><button className="landing-button light" onClick={onRegister}>Get started free <ArrowRight size={16} /></button></section>
