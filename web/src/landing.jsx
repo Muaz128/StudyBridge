@@ -9,13 +9,10 @@ const features = [
   [Goal, 'Reach Your Goals', 'Build your future.']
 ]
 
-const capabilities = [
-  [CalendarDays, 'A planner built around your week', 'Schedule tasks and study blocks by time, then move them as your week changes.'],
-  [BarChart3, 'Grades with context', 'Keep subject grades, target grades, and upcoming assessments together.'],
-  [BookOpen, 'Know each subject better', 'Track topics and mastery so you can spend more time where it helps.'],
-  [Brain, 'Study Coach', 'Get suggestions based on the study information you choose to add.'],
-  [Focus, 'Focused study sessions', 'Use a simple timer and keep a record of the sessions you complete.'],
-  [Activity, 'Progress you can understand', 'Review study time, completed work, and topic patterns as your data grows.']
+const featureModes = [
+  { id: 'planner', label: 'Planner', detail: 'Give the week a shape that can change with you.', icon: CalendarDays },
+  { id: 'progress', label: 'Progress', detail: 'See what is moving forward and where a little more time could help.', icon: BarChart3 },
+  { id: 'focus', label: 'Focus', detail: 'Make one small, calm study session easier to begin.', icon: Focus }
 ]
 
 function Mark() { return <span className="landing-mark"><i /><i /><i /></span> }
@@ -43,6 +40,104 @@ function ProductPreview() {
     </div>
     <div className="preview-note"><span><Check size={14} /></span><div><strong>Your space, your pace</strong><small>This is an illustrative preview</small></div></div>
   </div>
+}
+
+function PlannerIllustration() {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI']
+  const schedule = [
+    ['Math review', '', 'Biology notes', '', 'Reading'],
+    ['', 'Practice set', '', 'Focus block', ''],
+    ['English', '', '', 'Review', 'Plan ahead']
+  ]
+
+  return <div className="planner-illustration" aria-hidden="true">
+    <div className="planner-grid-head"><span>TIME</span>{days.map(day => <span key={day}>{day}</span>)}</div>
+    {['9:00', '11:00', '2:00'].map((time, row) => <div className="planner-grid-row" key={time}>
+      <time>{time}</time>
+      {days.map((day, column) => <div className="planner-grid-cell" key={day}>
+        {schedule[row][column] && <span className={`planner-event planner-event-${(row + column) % 4}`}>{schedule[row][column]}</span>}
+      </div>)}
+    </div>)}
+  </div>
+}
+
+function ProgressIllustration() {
+  const subjects = [
+    ['Mathematics', '82%', 82, 'teal'],
+    ['Biology', '68%', 68, 'sage'],
+    ['English', '74%', 74, 'amber']
+  ]
+
+  return <div className="progress-illustration" aria-hidden="true">
+    <div className="progress-illustration-heading"><div><small>SUBJECT SNAPSHOT</small><strong>A steady climb</strong></div><span>THIS TERM <ArrowRight size={13} /></span></div>
+    <div className="progress-subjects">{subjects.map(([subject, grade, value, tone]) => <div className="progress-subject" key={subject}>
+      <div><span>{subject}</span><strong>{grade}</strong></div>
+      <div className="progress-track"><i className={`progress-fill ${tone}`} style={{ '--progress': `${value}%` }} /></div>
+    </div>)}</div>
+    <div className="progress-note"><span className="progress-note-mark"><Activity size={17} /></span><span><strong>Small steps count.</strong><small>Each completed session adds to the picture.</small></span><span className="progress-note-spark" aria-hidden="true">↗</span></div>
+  </div>
+}
+
+function FocusIllustration() {
+  return <div className="focus-illustration" aria-hidden="true">
+    <div className="focus-timer-wrap"><div className="focus-timer"><span>FOCUS SESSION</span><strong>25<span>:00</span></strong><small>One thing at a time</small></div></div>
+    <div className="focus-side-note"><span className="focus-icon"><Focus size={18} /></span><small>YOUR NEXT STEP</small><strong>Review one topic</strong><span>Start with the part that feels a little tricky.</span><div className="focus-progress"><i /></div><small>25 minutes · break after</small></div>
+  </div>
+}
+
+function FeatureShowcase() {
+  const [activeFeature, setActiveFeature] = useState('planner')
+  const activeMode = featureModes.find(mode => mode.id === activeFeature) || featureModes[0]
+
+  const moveTab = event => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const currentIndex = featureModes.findIndex(mode => mode.id === activeFeature)
+    const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1
+    const nextIndex = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? featureModes.length - 1
+        : (currentIndex + direction + featureModes.length) % featureModes.length
+    const nextMode = featureModes[nextIndex]
+    setActiveFeature(nextMode.id)
+    event.currentTarget.parentElement?.querySelector(`#feature-tab-${nextMode.id}`)?.focus()
+  }
+
+  return <section className="capabilities-section landing-reveal" id="features">
+    <div className="feature-showcase-copy">
+      <span className="section-kicker">TOOLS THAT WORK TOGETHER</span>
+      <h2>A clearer view of your school week.</h2>
+      <p>Choose a view and see how StudyBridge can bring the little details together, at your own pace.</p>
+      <div className="feature-mode-list" role="tablist" aria-label="Explore StudyBridge tools" aria-orientation="vertical">
+        {featureModes.map(({ id, label, detail, icon: Icon }) => <button
+          id={`feature-tab-${id}`}
+          className={`feature-mode${activeFeature === id ? ' active' : ''}`}
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={activeFeature === id}
+          aria-controls="feature-showcase-panel"
+          tabIndex={activeFeature === id ? 0 : -1}
+          onClick={() => setActiveFeature(id)}
+          onKeyDown={moveTab}
+        >
+          <span className="feature-mode-icon"><Icon size={18} /></span>
+          <span className="feature-mode-copy"><strong>{label}</strong><small>{detail}</small></span>
+          <ArrowRight className="feature-mode-arrow" size={16} />
+        </button>)}
+      </div>
+    </div>
+    <div className="feature-showcase-panel" id="feature-showcase-panel" role="tabpanel" tabIndex={0} aria-labelledby={`feature-tab-${activeFeature}`}>
+      <div className="feature-showcase-top"><span><i /> STUDYBRIDGE · SAMPLE WORKSPACE</span><span>YOUR SPACE, YOUR PACE</span></div>
+      <div className="feature-showcase-visual" key={activeFeature}>
+        {activeFeature === 'planner' && <PlannerIllustration />}
+        {activeFeature === 'progress' && <ProgressIllustration />}
+        {activeFeature === 'focus' && <FocusIllustration />}
+      </div>
+      <div className="feature-showcase-caption"><span>{activeMode.label}</span><span>Illustrative preview · your account starts empty</span></div>
+    </div>
+  </section>
 }
 
 export default function LandingPage({ onLogin, onRegister }) {
@@ -138,7 +233,7 @@ export default function LandingPage({ onLogin, onRegister }) {
     </div>
     <main>
       <section className="value-section landing-reveal" id="about"><div className="value-heading"><span className="section-kicker">MADE FOR YOUR REAL SCHOOL WEEK</span><h2>Your academic journey,<br /><em>all in one place.</em></h2><p>When your work, goals, and study time live together, it’s easier to decide what deserves your attention next.</p><a className="inline-link" href="#how-it-works">See how it works <ArrowRight size={15} /></a></div><div className="value-list">{['Stay on top of assignments and deadlines', 'Understand grades and subject progress', 'Give difficult topics a little more attention', 'Build a study rhythm that fits your life'].map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, '0')}</span><strong>{item}</strong><CheckCircle2 size={17} /></div>)}</div></section>
-      <section className="capabilities-section landing-reveal" id="features"><div className="section-title"><span className="section-kicker">TOOLS THAT WORK TOGETHER</span><h2>A better plan for the whole picture.</h2><p>Keep the everyday details close, with room to understand the bigger picture.</p></div><div className="capability-grid">{capabilities.map(([Icon, title, text]) => <article key={title}><span><Icon size={19} /></span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
+      <FeatureShowcase />
       <section className="steps-section landing-reveal" id="how-it-works"><div className="section-title"><span className="section-kicker">GET STARTED IN THREE STEPS</span><h2>Start where you are.</h2></div><div className="steps-grid"><article><span>01</span><h3>Add your study details</h3><p>Set up subjects, targets, and goals that make sense for you.</p></article><article><span>02</span><h3>Make a plan</h3><p>Organize schoolwork and find time for the next useful study session.</p></article><article><span>03</span><h3>Learn as you go</h3><p>Review your progress and adjust your plan as the term changes.</p></article></div></section>
       <section className="pricing-section landing-reveal" id="pricing"><div className="section-title"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>Start free. Keep your options open.</h2><p>Core planning tools are here to help you build a routine, without a paywall around the basics.</p></div><div className="pricing-grid"><article className="price-card"><div><span className="price-label">FREE</span><h3>Your study essentials</h3><p>Everything you need to create a clear plan and build steady habits.</p></div><ul>{['Planner and task list', 'Subjects and grade tracking', 'Focus timer and session history', 'Goals and progress overview'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><button className="landing-button price-cta" onClick={onRegister}>Get started free <ArrowRight size={15} /></button></article><article className="price-card planned"><div><span className="price-label">ON THE ROADMAP</span><h3>StudyBridge Pro</h3><p>Advanced study tools are being explored for a future plan.</p></div><ul>{['More adaptive practice', 'Deeper progress insights', 'Guided exam preparation', 'Additional planning support'].map(x => <li key={x}><Sparkles size={15} />{x}</li>)}</ul><span className="planned-note">Planned · pricing not yet set</span></article></div></section>
       <section className="landing-cta landing-reveal"><span className="cta-decoration"><ArrowDown size={20} /></span><span className="section-kicker">ONE SMALL STEP IS A GOOD START</span><h2>Your goals deserve<br />a better plan.</h2><p>Build study habits that help you feel more prepared, one week at a time.</p><button className="landing-button light" onClick={onRegister}>Get started free <ArrowRight size={16} /></button></section>
