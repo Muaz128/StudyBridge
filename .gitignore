@@ -13,3 +13,5 @@ local.properties
 *.iml
 *.jks
 *.keystore
+firebase-debug.log
+.playwright-mcp/

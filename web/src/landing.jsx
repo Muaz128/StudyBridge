@@ -1,301 +1,1298 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowDown, ArrowRight, BarChart3, BookOpen, Brain, CalendarDays, Check, CheckCircle2, Focus, Goal, Menu, Play, Sparkles, Target, X } from 'lucide-react'
+import {
+  Activity,
+  ArrowRight,
+  Award,
+  BarChart3,
+  BookOpen,
+  Brain,
+  Calendar,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Compass,
+  Flame,
+  Focus,
+  Goal,
+  Lightbulb,
+  LineChart,
+  Menu,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Target,
+  TrendingUp,
+  X,
+  Zap
+} from 'lucide-react'
 import './landing.css'
 
-const features = [
-  [BarChart3, 'Track Grades', 'See your progress.'],
-  [CalendarDays, 'Plan Smarter', 'Stay organized.'],
-  [Sparkles, 'Get Guidance', 'AI study coach.'],
-  [Goal, 'Reach Your Goals', 'Build your future.']
+/* ── Static Data ────────────────────────────────────────── */
+
+const benefitRibbon = [
+  { icon: BarChart3, title: 'Track Grades', desc: 'See your progress' },
+  { icon: CalendarDays, title: 'Plan Smarter', desc: 'Stay organized' },
+  { icon: Sparkles, title: 'Get Guidance', desc: 'AI study coach' },
+  { icon: Goal, title: 'Reach Your Goals', desc: 'Build your future' }
 ]
 
-const featureModes = [
-  { id: 'planner', label: 'Planner', detail: 'Give the week a shape that can change with you.', icon: CalendarDays },
-  { id: 'progress', label: 'Progress', detail: 'See what is moving forward and where a little more time could help.', icon: BarChart3 },
-  { id: 'focus', label: 'Focus', detail: 'Make one small, calm study session easier to begin.', icon: Focus }
+const whyChecklist = [
+  'Stay organized',
+  'Know what needs attention',
+  'Understand your grades',
+  'Prepare for exams',
+  'Build consistent study habits'
 ]
 
-function Mark() { return <span className="landing-mark"><i /><i /><i /></span> }
+const featureCards = [
+  {
+    icon: CalendarDays,
+    color: 'teal',
+    title: 'Smart Academic Planner',
+    description: 'Organize tasks, assignments, and study sessions effortlessly with dynamic day and week schedules.'
+  },
+  {
+    icon: BarChart3,
+    color: 'emerald',
+    title: 'Grade & Assessment Tracking',
+    description: 'Monitor your performance and reach your target grades with weighted averages and category trends.'
+  },
+  {
+    icon: BookOpen,
+    color: 'teal',
+    title: 'Subject & Topic Mastery',
+    description: 'Identify weak areas and build real understanding by tracking subject confidence topic by topic.'
+  },
+  {
+    icon: Sparkles,
+    color: 'emerald',
+    title: 'AI Study Coach',
+    description: 'Get personalized recommendations and study plans calibrated to your strengths and upcoming exams.'
+  },
+  {
+    icon: Clock,
+    color: 'teal',
+    title: 'Focus Sessions',
+    description: 'Minimize distractions and maximize productivity with built-in Pomodoro timers and flow tracking.'
+  },
+  {
+    icon: Target,
+    color: 'emerald',
+    title: 'Practice & Mistake Tracking',
+    description: 'Build skills and learn from past mistakes by reviewing error patterns before your next quiz.'
+  },
+  {
+    icon: Lightbulb,
+    color: 'teal',
+    title: 'Personalized Recommendations',
+    description: 'Know what to study next, based on your goals, calendar deadlines, and recent performance data.'
+  },
+  {
+    icon: LineChart,
+    color: 'emerald',
+    title: 'Academic Progress Analytics',
+    description: 'See your growth and spot new opportunities through clear visual reports and milestone milestones.'
+  }
+]
 
-function ProductPreview() {
-  const [step, setStep] = useState(0)
-  const sampleSteps = [
-    ['Make a little progress', 'Pick one thing you want to work on'],
-    ['Set up your week', 'Add a class, task, or study block'],
-    ['Take a focused break', 'Your next session can start anytime']
-  ]
+const howItWorksSteps = [
+  {
+    number: '1',
+    title: 'Set up your subjects, grades, and goals.',
+    description: 'Tell us what you\'re studying and what you want to achieve this semester.'
+  },
+  {
+    number: '2',
+    title: 'Get personalized recommendations.',
+    description: 'Let StudyBridge create your plan and suggest next steps that fit your schedule.'
+  },
+  {
+    number: '3',
+    title: 'Track your progress and improve.',
+    description: 'See your results, celebrate your streaks, and keep reaching new academic goals.'
+  }
+]
 
-  return <div className="preview-wrap" aria-label="Illustrative StudyBridge dashboard preview">
-    <div className="preview-glow" />
-    <div className="preview-window">
-      <div className="preview-top"><span className="preview-dots"><i /><i /><i /></span><span className="preview-address">app.studybridge</span><span className="preview-live"><i /> Sample workspace</span></div>
-      <div className="preview-body">
-        <aside className="preview-side"><Mark /><div className="preview-nav active">⌂ <span>Dashboard</span></div><div className="preview-nav">◷ <span>Planner</span></div><div className="preview-nav">▤ <span>Subjects</span></div><div className="preview-nav">◉ <span>Focus</span></div><div className="preview-side-foot" /></aside>
-        <div className="preview-main"><div className="preview-greeting"><div><small>YOUR STUDY SPACE</small><h3>Good morning.</h3><p>One clear step at a time.</p></div><span className="preview-avatar">S</span></div>
-          <div className="preview-action"><div><small><Sparkles size={11} /> A GOOD PLACE TO START</small><strong>{sampleSteps[step][0]}</strong><span>{sampleSteps[step][1]}</span></div><button className="preview-circle" aria-label="Show another idea" onClick={() => setStep(index => (index + 1) % sampleSteps.length)}><ArrowRight size={17} /></button></div>
-          <div className="preview-stats"><div><CalendarDays size={14} /><span>Your plan</span><b>Ready when you are</b></div><div><Target size={14} /><span>Your goals</span><b>Set your first goal</b></div></div>
-          <div className="preview-lower"><div><strong>Today's plan</strong><div className="preview-empty"><span /><i /><span /><i /><span /><i /></div><small>Add a task or study block to begin.</small></div><div className="preview-week"><strong>This week</strong><div className="preview-bars">{[24,38,28,52,43,25,34].map((n, i) => <i key={i} style={{ height: `${n}px` }} />)}</div><small>Study time appears here as you log sessions.</small></div></div>
+const freeFeatures = [
+  'Tasks & assignments',
+  'Planner & calendar',
+  'Subjects & basic grade tracking',
+  'Focus timer & progress'
+]
+
+const proFeatures = [
+  'Everything in Free',
+  'AI Study Coach',
+  'Adaptive practice & flashcards',
+  'Advanced analytics & insights',
+  'University planning'
+]
+
+const storyChapters = [
+  {
+    id: 0,
+    tag: '01 · MORNING CLARITY',
+    title: 'A week with shape, not stress.',
+    lead: 'Wake up knowing exactly what deserves your attention. Classes, deadlines, and study blocks automatically arrange into an achievable plan.',
+    stats: { label: 'Time saved planning', value: '45 mins/day' },
+    badge: 'Smart Scheduler Active'
+  },
+  {
+    id: 1,
+    tag: '02 · DEEP FOCUS',
+    title: 'Zero friction. Instant flow state.',
+    lead: 'Launch targeted Pomodoro focus sessions with single-task clarity. StudyBridge blocks digital noise and guides you through high-yield review.',
+    stats: { label: 'Average session focus', value: '94% uninterrupted' },
+    badge: 'Focus Chamber: Forces & Motion'
+  },
+  {
+    id: 2,
+    tag: '03 · AI COACH ADAPTATION',
+    title: 'Your AI coach spots the gaps you miss.',
+    lead: 'When a practice problem reveals hesitation, the AI Study Coach instantly serves tailored reinforcement before exam week arrives.',
+    stats: { label: 'Targeted accuracy boost', value: '+18% in 14 days' },
+    badge: 'Adaptive Diagnostic Complete'
+  },
+  {
+    id: 3,
+    tag: '04 · THE MILESTONE',
+    title: 'Consistency turns into your dream GPA.',
+    lead: 'Celebrate every streak milestone. Watch your grades climb from 74% to 91% as small daily habits compound into lifelong confidence.',
+    stats: { label: 'Semester Target Achieved', value: '91% Current Average' },
+    badge: 'Dean\'s List Pace Unlocked'
+  }
+]
+
+/* ── Brand Logo Icon ────────────────────────────────────── */
+
+function StudyBridgeLogoMark({ className = '' }) {
+  return (
+    <span className={`landing-mark ${className}`} aria-hidden="true">
+      <i /><i /><i />
+    </span>
+  )
+}
+
+/* ── Mountain Background SVG Vectors ───────────────────── */
+
+function MistyMountainVector() {
+  return (
+    <div className="misty-mountain-bg" aria-hidden="true">
+      <svg viewBox="0 0 900 600" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Soft atmospheric gradient wash */}
+        <defs>
+          <linearGradient id="sky-wash" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#eaf3ee" stopOpacity="0.8" />
+            <stop offset="60%" stopColor="#d6e8e0" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#f8faf9" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="mtn-distant" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9cc2b5" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#d9ebe4" stopOpacity="0.1" />
+          </linearGradient>
+          <linearGradient id="mtn-mid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#5d9685" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#bedcd1" stopOpacity="0.1" />
+          </linearGradient>
+          <linearGradient id="mtn-near" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2e6d5e" stopOpacity="0.6" />
+            <stop offset="100%" stopColor="#9ecbbd" stopOpacity="0.15" />
+          </linearGradient>
+          <linearGradient id="pines-tone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1e5447" stopOpacity="0.75" />
+            <stop offset="100%" stopColor="#3d7a6a" stopOpacity="0.2" />
+          </linearGradient>
+        </defs>
+
+        <rect width="900" height="600" fill="url(#sky-wash)" />
+
+        {/* Distant mountain layer */}
+        <path
+          d="M0 320L120 250L260 310L420 180L560 290L680 230L810 320L900 290V600H0Z"
+          fill="url(#mtn-distant)"
+        />
+
+        {/* Mid-range peaks */}
+        <path
+          d="M0 390L90 320L210 370L340 240L480 340L610 270L740 370L860 310L900 350V600H0Z"
+          fill="url(#mtn-mid)"
+        />
+
+        {/* Closer ridge with winding contours */}
+        <path
+          d="M0 450L130 360L280 430L410 310L540 420L670 330L790 410L900 370V600H0Z"
+          fill="url(#mtn-near)"
+        />
+
+        {/* Stylized pine tree silhouettes on slope */}
+        <g fill="url(#pines-tone)">
+          {/* Cluster 1 */}
+          <polygon points="45,430 40,465 50,465" />
+          <polygon points="45,420 38,450 52,450" />
+          <polygon points="65,425 61,460 69,460" />
+          <polygon points="65,415 58,445 72,445" />
+          <polygon points="85,440 81,475 89,475" />
+
+          {/* Cluster 2 */}
+          <polygon points="175,410 170,450 180,450" />
+          <polygon points="175,400 168,435 182,435" />
+          <polygon points="195,415 191,455 199,455" />
+          <polygon points="215,425 211,465 219,465" />
+
+          {/* Foreground pines */}
+          <polygon points="25,480 18,540 32,540" />
+          <polygon points="25,465 15,520 35,520" />
+          <polygon points="50,490 44,545 56,545" />
+          <polygon points="80,510 75,555 85,555" />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+function BottomCtaMountainVector() {
+  return (
+    <div className="bottom-cta-mountain-bg" aria-hidden="true">
+      <svg viewBox="0 0 1400 380" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cta-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0f453f" />
+            <stop offset="60%" stopColor="#0b3834" />
+            <stop offset="100%" stopColor="#082b28" />
+          </linearGradient>
+          <linearGradient id="cta-mtn-back" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#195952" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="#0b3834" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="cta-mtn-front" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0f3d38" />
+            <stop offset="100%" stopColor="#051f1c" />
+          </linearGradient>
+        </defs>
+
+        <rect width="1400" height="380" fill="url(#cta-sky)" />
+
+        {/* Distant mountain skyline */}
+        <path
+          d="M0 240L200 180L420 220L680 110L880 200L1120 140L1300 210L1400 190V380H0Z"
+          fill="url(#cta-mtn-back)"
+        />
+
+        {/* Closer mountain ridge with summit peak and flag */}
+        <path
+          d="M0 290L220 220L490 270L780 160L960 250L1180 190L1350 260L1400 240V380H0Z"
+          fill="url(#cta-mtn-front)"
+        />
+
+        {/* Summit Peak Flag at x=780, y=160 */}
+        <line x1="780" y1="160" x2="780" y2="136" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
+        <polygon points="780,136 798,143 780,150" fill="#f43f5e" />
+
+        {/* Pine silhouettes on slopes */}
+        <g fill="#072622">
+          <polygon points="120,290 115,325 125,325" />
+          <polygon points="120,280 113,310 127,310" />
+          <polygon points="140,295 136,330 144,330" />
+          <polygon points="320,280 316,315 324,315" />
+          <polygon points="340,285 336,320 344,320" />
+          <polygon points="980,265 975,305 985,305" />
+          <polygon points="1010,270 1006,310 1014,310" />
+          <polygon points="1260,275 1255,315 1265,315" />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+/* ── Hero Laptop Dashboard UI Mockup ────────────────────── */
+
+function HeroLaptopMockup() {
+  return (
+    <div className="hero-laptop-scene">
+      {/* Subtle study desk background details */}
+      <div className="desk-ambient" aria-hidden="true">
+        <div className="desk-plant">
+          <div className="plant-pot" />
+          <div className="plant-stem stem-1" />
+          <div className="plant-stem stem-2" />
+          <div className="plant-leaf leaf-1" />
+          <div className="plant-leaf leaf-2" />
+          <div className="plant-leaf leaf-3" />
+        </div>
+        <div className="desk-books">
+          <div className="book-spine book-sage" />
+          <div className="book-spine book-cream" />
+          <div className="book-spine book-teal" />
+        </div>
+        <div className="desk-pencil" />
+      </div>
+
+      {/* Floating Badges */}
+      <div className="floating-badge badge-coach">
+        <span className="badge-icon-wrap teal">
+          <Sparkles size={14} />
+        </span>
+        <div className="badge-content">
+          <strong>AI Study Coach</strong>
+          <small>Personalized guidance</small>
+        </div>
+      </div>
+
+      <div className="floating-badge badge-tracker">
+        <span className="badge-icon-wrap emerald">
+          <BarChart3 size={14} />
+        </span>
+        <div className="badge-content">
+          <strong>Track Progress</strong>
+          <small>See real results</small>
+        </div>
+      </div>
+
+      {/* Handwritten cursive note and arrow */}
+      <div className="handwritten-note-wrap" aria-hidden="true">
+        <span className="handwritten-text">Better Grades<br />Bigger Dreams</span>
+        <svg className="handwritten-arrow" viewBox="0 0 70 50" fill="none">
+          <path d="M12 12C28 6 52 14 55 36" stroke="#0f766e" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="1 1" />
+          <path d="M46 34L55 37L57 27" stroke="#0f766e" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+
+      {/* Laptop 3D Frame */}
+      <div className="laptop-wrapper">
+        <div className="laptop-screen">
+          <div className="laptop-camera-notch" />
+          <div className="laptop-display-content">
+            {/* Display Top Bar */}
+            <div className="disp-topbar">
+              <div className="disp-brand">
+                <span className="disp-mini-mark"><i /><i /><i /></span>
+                <span>StudyBridge</span>
+              </div>
+              <div className="disp-search">
+                <Compass size={11} />
+                <span>Search topics, notes, or tasks...</span>
+              </div>
+              <div className="disp-user">
+                <span className="disp-avatar">M</span>
+              </div>
+            </div>
+
+            {/* Display Body with Sidebar & Dashboard */}
+            <div className="disp-body">
+              {/* Mini Sidebar */}
+              <div className="disp-sidebar">
+                <div className="disp-nav-item active"><Compass size={12} /><span>Dashboard</span></div>
+                <div className="disp-nav-item"><Calendar size={12} /><span>Today</span></div>
+                <div className="disp-nav-item"><CalendarDays size={12} /><span>Planner</span></div>
+                <div className="disp-nav-item"><BookOpen size={12} /><span>Subjects</span></div>
+                <div className="disp-nav-item"><Focus size={12} /><span>Practice</span></div>
+                <div className="disp-nav-item"><Clock size={12} /><span>Focus</span></div>
+                <div className="disp-nav-item"><BarChart3 size={12} /><span>Progress</span></div>
+                <div className="disp-nav-item"><Sparkles size={12} /><span>AI Coach</span></div>
+              </div>
+
+              {/* Main App Content */}
+              <div className="disp-main">
+                <div className="disp-greeting">
+                  <h2>Good morning, Muaz.</h2>
+                  <p>Here's what needs attention to stay on track today.</p>
+                </div>
+
+                {/* Next Best Action Card */}
+                <div className="disp-nba-card">
+                  <div className="disp-nba-header">
+                    <span className="disp-nba-tag">Next Best Action</span>
+                    <Sparkles size={12} className="disp-sparkle" />
+                  </div>
+                  <div className="disp-nba-body">
+                    <div className="disp-nba-title">Physics - Forces</div>
+                    <div className="disp-nba-meta">
+                      <span className="disp-badge-time"><Clock size={10} /> 45 min</span>
+                      <span className="disp-badge-pri">High priority</span>
+                    </div>
+                  </div>
+                  <button className="disp-focus-btn" type="button" tabIndex={-1}>
+                    Start Focus Session <ArrowRight size={11} />
+                  </button>
+                </div>
+
+                {/* 4 Quick Stat Cards */}
+                <div className="disp-stats-row">
+                  <div className="disp-stat-card">
+                    <span className="disp-stat-num">3</span>
+                    <span className="disp-stat-label">Tasks remaining</span>
+                  </div>
+                  <div className="disp-stat-card">
+                    <span className="disp-stat-num">2h 15m</span>
+                    <span className="disp-stat-label">Study time</span>
+                  </div>
+                  <div className="disp-stat-card">
+                    <span className="disp-stat-num">73%</span>
+                    <span className="disp-stat-label">Completion</span>
+                  </div>
+                  <div className="disp-stat-card">
+                    <span className="disp-stat-num">4 days</span>
+                    <span className="disp-stat-label">Consistency</span>
+                  </div>
+                </div>
+
+                {/* Today's Plan list */}
+                <div className="disp-plan-preview">
+                  <div className="disp-plan-header">
+                    <strong>Today's Plan</strong>
+                    <span>3 tasks left</span>
+                  </div>
+                  <div className="disp-plan-items">
+                    <div className="disp-plan-row">
+                      <span className="disp-check-box" />
+                      <div className="disp-plan-info">
+                        <span>Advanced Functions</span>
+                        <small>Transformations review</small>
+                      </div>
+                      <span className="disp-plan-tag teal">25 min</span>
+                    </div>
+                    <div className="disp-plan-row">
+                      <span className="disp-check-box" />
+                      <div className="disp-plan-info">
+                        <span>Physics</span>
+                        <small>Practice problem set #3</small>
+                      </div>
+                      <span className="disp-plan-tag sage">45 min</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Laptop Keyboard Base & Hinge */}
+        <div className="laptop-hinge" />
+        <div className="laptop-base">
+          <div className="laptop-notch" />
         </div>
       </div>
     </div>
-    <div className="preview-note"><span><Check size={14} /></span><div><strong>Your space, your pace</strong><small>This is an illustrative preview</small></div></div>
-  </div>
+  )
 }
 
-function PlannerIllustration() {
-  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI']
-  const schedule = [
-    ['Math review', '', 'Biology notes', '', 'Reading'],
-    ['', 'Practice set', '', 'Focus block', ''],
-    ['English', '', '', 'Review', 'Plan ahead']
-  ]
+/* ── Interactive Scrolling Story Section ────────────────── */
 
-  return <div className="planner-illustration" aria-hidden="true">
-    <div className="planner-grid-head"><span>TIME</span>{days.map(day => <span key={day}>{day}</span>)}</div>
-    {['9:00', '11:00', '2:00'].map((time, row) => <div className="planner-grid-row" key={time}>
-      <time>{time}</time>
-      {days.map((day, column) => <div className="planner-grid-cell" key={day}>
-        {schedule[row][column] && <span className={`planner-event planner-event-${(row + column) % 4}`}>{schedule[row][column]}</span>}
-      </div>)}
-    </div>)}
-  </div>
+function InteractiveStorySection() {
+  const [activeChapter, setActiveChapter] = useState(0)
+  const storyContainerRef = useRef(null)
+
+  /* GSAP ScrollTrigger Scrubbing Setup */
+  useEffect(() => {
+    const container = storyContainerRef.current
+    if (!container) return
+    let disposed = false
+    let triggerInstance = null
+
+    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(
+      ([gsapModule, triggerModule]) => {
+        if (disposed) return
+        const { gsap } = gsapModule
+        gsap.registerPlugin(triggerModule.ScrollTrigger)
+
+        triggerInstance = triggerModule.ScrollTrigger.create({
+          trigger: container,
+          start: 'top top+=80',
+          end: '+=1600',
+          pin: true,
+          scrub: 0.4,
+          onUpdate: self => {
+            const progress = self.progress
+            const chapterIndex = Math.min(
+              Math.floor(progress * storyChapters.length),
+              storyChapters.length - 1
+            )
+            setActiveChapter(chapterIndex)
+          }
+        })
+      }
+    )
+
+    return () => {
+      disposed = true
+      if (triggerInstance) triggerInstance.kill()
+    }
+  }, [])
+
+  const current = storyChapters[activeChapter]
+
+  return (
+    <section className="scroll-story-section" id="story" ref={storyContainerRef}>
+      <div className="story-wrapper">
+        {/* Top Story Header & Chapter Selector */}
+        <div className="story-top-row">
+          <div className="story-intro">
+            <span className="section-pill">SCROLLING EXPERIENCE</span>
+            <h2 className="story-main-title">
+              A Study Week In Motion.
+            </h2>
+            <p className="story-main-sub">
+              Watch how StudyBridge transforms a chaotic academic workload into a peaceful, repeatable rhythm.
+            </p>
+          </div>
+
+          {/* Interactive Chapter Pills */}
+          <div className="story-chapter-tabs" role="tablist" aria-label="Story Chapters">
+            {storyChapters.map((chapter, i) => (
+              <button
+                key={chapter.id}
+                role="tab"
+                aria-selected={activeChapter === i}
+                className={`chapter-tab-btn ${activeChapter === i ? 'active' : ''}`}
+                onClick={() => setActiveChapter(i)}
+              >
+                <span className="tab-dot" />
+                <span className="tab-label">{chapter.tag.split(' · ')[1]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="story-scrub-bar" aria-hidden="true">
+          <div
+            className="story-scrub-fill"
+            style={{ width: `${((activeChapter + 1) / storyChapters.length) * 100}%` }}
+          />
+        </div>
+
+        {/* 2-Column Split: Narrative on Left, Animated Interactive Stage on Right */}
+        <div className="story-interactive-grid">
+          {/* Left Narrative Card */}
+          <div className="story-narrative-card">
+            <div className="story-beat-kicker">
+              <span className="beat-number">0{activeChapter + 1}</span>
+              <span className="beat-tag">{current.tag}</span>
+            </div>
+
+            <h3 className="story-beat-title">{current.title}</h3>
+            <p className="story-beat-lead">{current.lead}</p>
+
+            <div className="story-beat-stat-box">
+              <div className="stat-metric-wrap">
+                <span className="stat-metric-val">{current.stats.value}</span>
+                <span className="stat-metric-lbl">{current.stats.label}</span>
+              </div>
+              <span className="stat-badge-pill">{current.badge}</span>
+            </div>
+
+            <div className="story-controls-hint">
+              <span className="hint-scroll-wheel">
+                <i />
+              </span>
+              <span>Scroll page or click tabs to explore the story</span>
+            </div>
+          </div>
+
+          {/* Right Stage: Dynamic Animated Component based on chapter */}
+          <div className="story-stage-viewport">
+            {/* Act 0: The Morning Plan */}
+            {activeChapter === 0 && (
+              <div className="stage-scene scene-planner animate-fade-in">
+                <div className="stage-panel-head">
+                  <div className="panel-dots"><span /><span /><span /></div>
+                  <span className="panel-title">Smart Calendar · Week 8</span>
+                  <span className="panel-status-pill">Auto-Organized</span>
+                </div>
+                <div className="planner-time-grid">
+                  <div className="planner-col-time">
+                    <span>09:00</span>
+                    <span>11:30</span>
+                    <span>14:00</span>
+                    <span>16:30</span>
+                  </div>
+                  <div className="planner-col-day active-day">
+                    <span className="day-name">TODAY (WED)</span>
+                    <div className="cal-block block-cal-1">
+                      <div className="cal-block-top">
+                        <strong>Calculus III</strong>
+                        <span className="time-sub">09:00 - 10:15</span>
+                      </div>
+                      <small>Lecture · Limits & Continuity</small>
+                    </div>
+                    <div className="cal-block block-cal-2">
+                      <div className="cal-block-top">
+                        <strong>Physics Study Block</strong>
+                        <span className="priority-pill">High Priority</span>
+                      </div>
+                      <small>Forces & Free Body Diagrams · 45m</small>
+                    </div>
+                    <div className="cal-block block-cal-3">
+                      <div className="cal-block-top">
+                        <strong>English Literature</strong>
+                        <span className="time-sub">14:00 - 15:00</span>
+                      </div>
+                      <small>Essay Outline Draft</small>
+                    </div>
+                  </div>
+                  <div className="planner-col-day">
+                    <span className="day-name">THU</span>
+                    <div className="cal-block block-muted">
+                      <strong>Chemistry Lab</strong>
+                      <span className="time-sub">10:00 - 12:00</span>
+                    </div>
+                    <div className="cal-block block-cal-4">
+                      <strong>AI Coach Review</strong>
+                      <span className="time-sub">15:00 - 15:45</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="stage-foot-note">
+                  <CheckCircle2 size={13} className="text-emerald" />
+                  <span>3 conflicts resolved automatically to protect your evening rest.</span>
+                </div>
+              </div>
+            )}
+
+            {/* Act 1: The Deep Focus Chamber */}
+            {activeChapter === 1 && (
+              <div className="stage-scene scene-focus animate-fade-in">
+                <div className="focus-chamber-wrapper">
+                  <div className="focus-radial-ring">
+                    <div className="focus-timer-clock">
+                      <span className="timer-mode-tag">DEEP WORK POMODORO</span>
+                      <strong className="timer-digits">25:00</strong>
+                      <span className="timer-subject-pill">Physics · Forces & Motion</span>
+                    </div>
+                  </div>
+                  <div className="focus-cards-stack">
+                    <div className="focus-pill-card active">
+                      <span className="focus-pulse-dot" />
+                      <div>
+                        <strong>Distraction Blocker Engaged</strong>
+                        <small>Notifications silenced across 12 social tabs</small>
+                      </div>
+                    </div>
+                    <div className="focus-pill-card">
+                      <Brain size={16} className="text-teal" />
+                      <div>
+                        <strong>Current Single Goal</strong>
+                        <small>Solve 4 free-body mechanics equations</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Act 2: AI Coach Adaptation */}
+            {activeChapter === 2 && (
+              <div className="stage-scene scene-ai animate-fade-in">
+                <div className="ai-coach-chat-stage">
+                  <div className="ai-chat-bubble ai-agent-bubble">
+                    <div className="ai-bubble-head">
+                      <span className="ai-avatar-icon"><Sparkles size={12} /></span>
+                      <strong>StudyBridge AI Coach</strong>
+                      <span className="ai-timestamp">Just now</span>
+                    </div>
+                    <p>
+                      I noticed you took 4 minutes on the Tension Force problem set. 
+                      Let's do a 5-minute targeted refresher before tomorrow's quiz!
+                    </p>
+                  </div>
+
+                  <div className="ai-diagnostic-card">
+                    <div className="diag-header">
+                      <span>Concept Diagnostics</span>
+                      <span className="diag-score-tag">Needs Polish</span>
+                    </div>
+                    <div className="diag-bars">
+                      <div className="diag-item">
+                        <span>Newton's 2nd Law</span>
+                        <div className="diag-bar-track"><i style={{ width: '92%' }} /></div>
+                        <b>92%</b>
+                      </div>
+                      <div className="diag-item">
+                        <span>Friction & Incline</span>
+                        <div className="diag-bar-track"><i className="accent" style={{ width: '64%' }} /></div>
+                        <b className="accent-text">64%</b>
+                      </div>
+                    </div>
+                    <div className="diag-action-bar">
+                      <button className="diag-apply-btn" type="button">
+                        <Sparkles size={12} /> Add 3 Flashcards to Tomorrow's Plan
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Act 3: Milestone & Mastery */}
+            {activeChapter === 3 && (
+              <div className="stage-scene scene-milestone animate-fade-in">
+                <div className="milestone-dashboard-stage">
+                  <div className="milestone-congrats-card">
+                    <div className="trophy-wrap">
+                      <Award size={28} className="trophy-icon" />
+                    </div>
+                    <div className="milestone-meta">
+                      <span className="milestone-kicker">SEMESTER MILESTONE</span>
+                      <h3>Target GPA Surpassed!</h3>
+                      <p>You maintained an 88%+ average across 5 consecutive weeks.</p>
+                    </div>
+                  </div>
+
+                  <div className="milestone-metrics-grid">
+                    <div className="metric-box">
+                      <small>Current Term Avg</small>
+                      <strong>91%</strong>
+                      <span className="trend-pos"><TrendingUp size={12} /> +17% vs start</span>
+                    </div>
+                    <div className="metric-box">
+                      <small>Study Streak</small>
+                      <strong className="flame-text"><Flame size={20} /> 5 Days</strong>
+                      <span className="streak-sub">Personal Best</span>
+                    </div>
+                  </div>
+
+                  <div className="milestone-bars-chart">
+                    <div className="chart-bar-wrap">
+                      <div className="chart-bar-fill" style={{ height: '65%' }} />
+                      <span>WK 1</span>
+                    </div>
+                    <div className="chart-bar-wrap">
+                      <div className="chart-bar-fill" style={{ height: '72%' }} />
+                      <span>WK 2</span>
+                    </div>
+                    <div className="chart-bar-wrap">
+                      <div className="chart-bar-fill" style={{ height: '78%' }} />
+                      <span>WK 3</span>
+                    </div>
+                    <div className="chart-bar-wrap">
+                      <div className="chart-bar-fill" style={{ height: '86%' }} />
+                      <span>WK 4</span>
+                    </div>
+                    <div className="chart-bar-wrap active">
+                      <div className="chart-bar-fill highlight" style={{ height: '94%' }} />
+                      <strong>WK 5</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
 
-function ProgressIllustration() {
-  const subjects = [
-    ['Mathematics', '82%', 82, 'teal'],
-    ['Biology', '68%', 68, 'sage'],
-    ['English', '74%', 74, 'amber']
-  ]
+/* ── Interactive Demo Modal Component ───────────────────── */
 
-  return <div className="progress-illustration" aria-hidden="true">
-    <div className="progress-illustration-heading"><div><small>SUBJECT SNAPSHOT</small><strong>A steady climb</strong></div><span>THIS TERM <ArrowRight size={13} /></span></div>
-    <div className="progress-subjects">{subjects.map(([subject, grade, value, tone]) => <div className="progress-subject" key={subject}>
-      <div><span>{subject}</span><strong>{grade}</strong></div>
-      <div className="progress-track"><i className={`progress-fill ${tone}`} style={{ '--progress': `${value}%` }} /></div>
-    </div>)}</div>
-    <div className="progress-note"><span className="progress-note-mark"><Activity size={17} /></span><span><strong>Small steps count.</strong><small>Each completed session adds to the picture.</small></span><span className="progress-note-spark" aria-hidden="true">↗</span></div>
-  </div>
-}
+function DemoInteractiveModal({ isOpen, onClose, onRegister }) {
+  const [timerSeconds, setTimerSeconds] = useState(1500)
+  const [isRunning, setIsRunning] = useState(false)
+  const timerRef = useRef(null)
 
-function FocusIllustration() {
-  return <div className="focus-illustration" aria-hidden="true">
-    <div className="focus-timer-wrap"><div className="focus-timer"><span>FOCUS SESSION</span><strong>25<span>:00</span></strong><small>One thing at a time</small></div></div>
-    <div className="focus-side-note"><span className="focus-icon"><Focus size={18} /></span><small>YOUR NEXT STEP</small><strong>Review one topic</strong><span>Start with the part that feels a little tricky.</span><div className="focus-progress"><i /></div><small>25 minutes · break after</small></div>
-  </div>
-}
+  useEffect(() => {
+    if (isRunning) {
+      timerRef.current = setInterval(() => {
+        setTimerSeconds(sec => (sec > 0 ? sec - 1 : 0))
+      }, 1000)
+    } else {
+      clearInterval(timerRef.current)
+    }
+    return () => clearInterval(timerRef.current)
+  }, [isRunning])
 
-function FeatureShowcase() {
-  const [activeFeature, setActiveFeature] = useState('planner')
-  const activeMode = featureModes.find(mode => mode.id === activeFeature) || featureModes[0]
+  if (!isOpen) return null
 
-  const moveTab = event => {
-    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
-    event.preventDefault()
-    const currentIndex = featureModes.findIndex(mode => mode.id === activeFeature)
-    const direction = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1
-    const nextIndex = event.key === 'Home'
-      ? 0
-      : event.key === 'End'
-        ? featureModes.length - 1
-        : (currentIndex + direction + featureModes.length) % featureModes.length
-    const nextMode = featureModes[nextIndex]
-    setActiveFeature(nextMode.id)
-    event.currentTarget.parentElement?.querySelector(`#feature-tab-${nextMode.id}`)?.focus()
-  }
+  const minutes = String(Math.floor(timerSeconds / 60)).padStart(2, '0')
+  const seconds = String(timerSeconds % 60).padStart(2, '0')
 
-  return <section className="capabilities-section landing-reveal" id="features">
-    <div className="feature-showcase-copy">
-      <span className="section-kicker">TOOLS THAT WORK TOGETHER</span>
-      <h2>A clearer view of your school week.</h2>
-      <p>Choose a view and see how StudyBridge can bring the little details together, at your own pace.</p>
-      <div className="feature-mode-list" role="tablist" aria-label="Explore StudyBridge tools" aria-orientation="vertical">
-        {featureModes.map(({ id, label, detail, icon: Icon }) => <button
-          id={`feature-tab-${id}`}
-          className={`feature-mode${activeFeature === id ? ' active' : ''}`}
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={activeFeature === id}
-          aria-controls="feature-showcase-panel"
-          tabIndex={activeFeature === id ? 0 : -1}
-          onClick={() => setActiveFeature(id)}
-          onKeyDown={moveTab}
-        >
-          <span className="feature-mode-icon"><Icon size={18} /></span>
-          <span className="feature-mode-copy"><strong>{label}</strong><small>{detail}</small></span>
-          <ArrowRight className="feature-mode-arrow" size={16} />
-        </button>)}
+  return (
+    <div className="demo-modal-backdrop" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="demo-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-title">
+        <button className="demo-modal-close" onClick={onClose} aria-label="Close interactive demo">
+          <X size={20} />
+        </button>
+
+        <span className="section-pill">INTERACTIVE PREVIEW</span>
+        <h2 id="demo-title" className="demo-modal-h2">Experience StudyBridge Live</h2>
+        <p className="demo-modal-desc">
+          Test drive the Focus Session module right here. Notice the clean, distraction-free atmosphere.
+        </p>
+
+        {/* Live Timer Sandbox */}
+        <div className="demo-timer-sandbox">
+          <div className="demo-timer-display">
+            <span className="demo-timer-label">FOCUS TIME REMAINING</span>
+            <div className="demo-timer-clock">{minutes}:{seconds}</div>
+            <span className="demo-timer-task">Task: Calculus Review Set #4</span>
+          </div>
+
+          <div className="demo-timer-actions">
+            <button
+              className={`demo-timer-btn ${isRunning ? 'pause' : 'start'}`}
+              onClick={() => setIsRunning(!isRunning)}
+            >
+              {isRunning ? 'Pause Session' : 'Start Focus Session'}
+            </button>
+            <button
+              className="demo-timer-reset"
+              onClick={() => { setIsRunning(false); setTimerSeconds(1500) }}
+            >
+              <RotateCcw size={14} /> Reset
+            </button>
+          </div>
+        </div>
+
+        {/* Footer CTAs */}
+        <div className="demo-modal-footer">
+          <button className="landing-primary-btn" onClick={() => { onClose(); onRegister() }}>
+            Get Started Free <ArrowRight size={15} />
+          </button>
+          <button className="demo-text-btn" onClick={onClose}>
+            Back to landing page
+          </button>
+        </div>
       </div>
     </div>
-    <div className="feature-showcase-panel" id="feature-showcase-panel" role="tabpanel" tabIndex={0} aria-labelledby={`feature-tab-${activeFeature}`}>
-      <div className="feature-showcase-top"><span><i /> STUDYBRIDGE · SAMPLE WORKSPACE</span><span>YOUR SPACE, YOUR PACE</span></div>
-      <div className="feature-showcase-visual" key={activeFeature}>
-        {activeFeature === 'planner' && <PlannerIllustration />}
-        {activeFeature === 'progress' && <ProgressIllustration />}
-        {activeFeature === 'focus' && <FocusIllustration />}
-      </div>
-      <div className="feature-showcase-caption"><span>{activeMode.label}</span><span>Illustrative preview · your account starts empty</span></div>
-    </div>
-  </section>
+  )
 }
 
-const storyBeats = [
-  { number: '01', eyebrow: 'MAKE SPACE FOR WHAT MATTERS', title: 'A week with a little more shape.', body: 'Bring classes, deadlines, and study blocks into one plan you can adjust as life happens.', tag: 'PLAN YOUR WEEK', icon: CalendarDays },
-  { number: '02', eyebrow: 'START WITH ONE THING', title: 'Find your focus, one session at a time.', body: 'Choose a task, set a gentle timer, and give yourself a clear place to begin.', tag: '25 MINUTES · ONE TOPIC', icon: Focus },
-  { number: '03', eyebrow: 'NOTICE THE SMALL WINS', title: 'Progress grows from showing up.', body: 'See your study rhythm take shape and use it to decide what would help next.', tag: 'YOUR PACE, YOUR PROGRESS', icon: BarChart3 }
-]
-
-function StudyStory() {
-  return <section className="study-story" aria-label="How StudyBridge supports your study week">
-    <div className="story-pin">
-      <div className="story-heading"><span className="story-kicker"><i /> A STUDY WEEK, IN THREE SMALL STEPS</span><h2>Make a little room<br />for <em>what comes next.</em></h2><p>Good study habits aren’t built in a day. They grow from a plan that meets you where you are.</p><div className="story-scroll-cue"><span /><small>SCROLL TO FOLLOW ALONG</small></div><div className="story-progress-indicator" aria-hidden="true"><i /></div></div>
-      <div className="story-narrative">{storyBeats.map(({ number, eyebrow, title, body, tag }) => <article className="story-beat" key={number}>
-        <span className="story-number">{number} <i /></span><small>{eyebrow}</small><h3>{title}</h3><p>{body}</p><span className="story-tag">{tag}</span>
-      </article>)}</div>
-      <div className="story-stage" aria-hidden="true">{storyBeats.map(({ number, icon: Icon }) => <div className={`story-art story-art-${number}`} key={number}>
-        {number === '01' && <div className="story-planner"><div className="story-art-head"><span><Icon size={15} /> MY WEEK</span><b>OCTOBER <ArrowRight size={12} /></b></div><div className="story-days">{['M', 'T', 'W', 'T', 'F'].map((day, i) => <span key={`${day}-${i}`}>{day}<i>{5 + i}</i></span>)}</div><div className="story-calendar-grid">{['Math review', '', 'Biology notes', '', 'Reading', '', 'Focus block', '', 'Practice set', '', '', 'English', '', 'Review', 'Plan ahead'].map((label, i) => <span className={label ? `has-event event-${i % 4}` : ''} key={i}>{label}</span>)}</div><div className="story-plan-note"><span><Check size={13} /></span><div><b>A plan that bends with you</b><small>Move a block when your week changes.</small></div></div></div>}
-        {number === '02' && <div className="story-focus-art"><div className="story-focus-orbit"><span /><div><small>ONE THING AT A TIME</small><strong>25<span>:00</span></strong><i>FOCUS SESSION</i></div></div><div className="story-focus-note"><span><Icon size={16} /></span><div><small>UP NEXT</small><b>Review one topic</b><i>Start with what feels tricky.</i></div><ArrowRight size={15} /></div><div className="story-floating-word">just begin</div></div>}
-        {number === '03' && <div className="story-progress-art"><div className="story-progress-head"><span>YOUR SUBJECTS</span><b>THIS TERM</b></div>{[['Mathematics', 82, 'teal'], ['Biology', 68, 'sage'], ['English', 74, 'gold']].map(([subject, value, tone]) => <div className="story-progress-row" key={subject}><div><span>{subject}</span><b>{value}%</b></div><i><span className={tone} style={{ width: `${value}%` }} /></i></div>)}<div className="story-chart"><div><small>STUDY TIME THIS WEEK</small><strong>Showing up adds up.</strong></div><div className="story-chart-bars">{[28, 42, 34, 66, 49, 76, 60].map((height, i) => <i key={i} style={{ height: `${height}%` }} />)}</div><div className="story-chart-days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div></div>}
-      </div>)}</div>
-    </div>
-  </section>
-}
+/* ── Main Landing Page Component ────────────────────────── */
 
 export default function LandingPage({ onLogin, onRegister }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [demoOpen, setDemoOpen] = useState(false)
-  const pageRef = useRef(null)
-  const previewRef = useRef(null)
-  const demoButtonRef = useRef(null)
-  const demoDialogRef = useRef(null)
-  const closeMenu = () => setMenuOpen(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [demoModalOpen, setDemoModalOpen] = useState(false)
+  const rootRef = useRef(null)
 
+  const closeMenu = () => setMobileMenuOpen(false)
+
+  /* Reveal animations observer */
   useEffect(() => {
-    if (!demoOpen) return
+    const el = rootRef.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    const trigger = demoButtonRef.current
-    const dialog = demoDialogRef.current
-    const getFocusable = () => dialog?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])') || []
-    getFocusable()[0]?.focus()
-
-    const keepFocusInDialog = event => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setDemoOpen(false)
-        return
-      }
-      if (event.key !== 'Tab') return
-
-      const focusable = getFocusable()
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (!first || !last) return
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    document.addEventListener('keydown', keepFocusInDialog)
-    return () => {
-      document.removeEventListener('keydown', keepFocusInDialog)
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
-    }
-  }, [demoOpen])
-  useEffect(() => {
-    const page = pageRef.current
-    if (!page || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    page.classList.add('landing-motion-ready')
-    const reveals = page.querySelectorAll('.landing-reveal')
+    const items = el.querySelectorAll('.sb-reveal')
     if (!('IntersectionObserver' in window)) {
-      reveals.forEach(element => element.classList.add('is-visible'))
+      items.forEach(node => node.classList.add('is-visible'))
       return
     }
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      }
-    }), { threshold: 0.12, rootMargin: '0px 0px -36px 0px' })
-    reveals.forEach(element => observer.observe(element))
+
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+    )
+
+    items.forEach(node => observer.observe(node))
     return () => observer.disconnect()
   }, [])
-  useEffect(() => {
-    const story = pageRef.current?.querySelector('.study-story')
-    if (!story) return
-    let media
-    let disposed = false
-    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapModule, triggerModule]) => {
-      if (disposed) return
-      const { gsap } = gsapModule
-      gsap.registerPlugin(triggerModule.ScrollTrigger)
-      media = gsap.matchMedia()
-      media.add('(min-width: 760px) and (prefers-reduced-motion: no-preference)', () => {
-        const beats = gsap.utils.toArray('.story-beat', story)
-        const art = gsap.utils.toArray('.story-art', story)
-        gsap.set([...beats.slice(1), ...art.slice(1)], { autoAlpha: 0, y: 24, scale: 0.985 })
-        const timeline = gsap.timeline({ scrollTrigger: {
-          trigger: story,
-          pin: story.querySelector('.story-pin'),
-          start: 'top top',
-          end: () => `+=${Math.max(1050, window.innerHeight * 1.5)}`,
-          scrub: 0.35,
-          anticipatePin: 1
-        } })
-        timeline.to({}, { duration: 0.24 })
-        for (let index = 1; index < beats.length; index += 1) {
-          timeline.to([beats[index - 1], art[index - 1]], { autoAlpha: 0, y: -24, scale: 0.96, duration: 0.18 })
-          timeline.to([beats[index], art[index]], { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, stagger: 0.03 }, '<0.06')
-          timeline.to({}, { duration: 0.24 })
-        }
-        timeline.fromTo(story.querySelector('.story-progress-indicator i'), { scaleX: 0 }, { scaleX: 1, duration: timeline.duration(), ease: 'none' }, 0)
-        return () => timeline.scrollTrigger?.kill()
-      })
-    })
-    return () => { disposed = true; media?.revert() }
-  }, [])
 
-  const movePreview = event => {
-    if (!previewRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const x = (event.clientX - bounds.left) / bounds.width - 0.5
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5
-    previewRef.current.style.setProperty('--tilt-x', `${x * 5}px`)
-    previewRef.current.style.setProperty('--tilt-y', `${y * 4}px`)
-  }
+  return (
+    <div className="studybridge-landing" ref={rootRef}>
 
-  const resetPreview = () => {
-    previewRef.current?.style.setProperty('--tilt-x', '0px')
-    previewRef.current?.style.setProperty('--tilt-y', '0px')
-  }
+      {/* ── 1. STICKY NAVBAR ─────────────────────────────────── */}
+      <header className="sb-header">
+        <div className="sb-header-inner">
+          <a href="#top" className="sb-brand" aria-label="StudyBridge Home" onClick={closeMenu}>
+            <StudyBridgeLogoMark />
+            <strong className="sb-brand-name">StudyBridge</strong>
+          </a>
 
-  return <div className="landing-page" ref={pageRef}>
-    <div className="landing-firstfold" id="top">
-    <header className="landing-header"><a href="#top" className="landing-brand" aria-label="StudyBridge home" onClick={closeMenu}><Mark /><strong>StudyBridge</strong></a>
-      <button className="landing-menu-toggle" onClick={() => setMenuOpen(value => !value)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="landing-navigation">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav id="landing-navigation" className={menuOpen ? 'landing-nav open' : 'landing-nav'} aria-label="Main navigation"><a href="#features" onClick={closeMenu}>Features</a><a href="#pricing" onClick={closeMenu}>Pricing</a><a href="#about" onClick={closeMenu}>About</a><button className="landing-login" onClick={() => { closeMenu(); onLogin() }}>Log in</button><button className="landing-button small" onClick={() => { closeMenu(); onRegister() }}>Get Started Free <ArrowRight size={15} /></button></nav>
-    </header>
-    <div className="landing-main">
-      <section className="landing-hero" onPointerMove={movePreview} onPointerLeave={resetPreview}><div className="hero-scenery" aria-hidden="true"><div className="scene-window"><i /><i /></div><div className="scene-plant"><i /><i /><i /><i /><i /><b /></div><div className="scene-books"><i /><i /><i /></div><div className="scene-desk" /><div className="scene-note">Better grades.<br />Bigger dreams.<svg viewBox="0 0 120 18"><path d="M3 13C34 4 75 4 116 10" /></svg></div></div><div className="hero-copy landing-reveal"><h1>Study Smarter.<br />Know <em>What’s Next.</em></h1><p className="hero-description">StudyBridge is your personal academic operating system. Track your progress, plan your study time, and get AI-powered guidance to reach your goals.</p><div className="hero-actions"><button className="landing-button" onClick={onRegister}>Get Started Free <ArrowRight size={16} /></button><button ref={demoButtonRef} className="landing-demo-button" onClick={() => setDemoOpen(true)} aria-haspopup="dialog" aria-controls="studybridge-demo"><span><Play size={13} fill="currentColor" /></span> Watch Demo</button></div></div>
-        <div className="hero-product landing-reveal" ref={previewRef}><ProductPreview /></div>
-      </section>
-      <section className="feature-ribbon landing-reveal" aria-label="StudyBridge benefits">{features.map(([Icon, title, text]) => <article key={title}><span className="ribbon-icon"><Icon size={17} /></span><div><strong>{title}</strong><p>{text.split('.')[0]}</p></div></article>)}</section>
-      <section className="hero-stats landing-reveal" aria-label="A few things StudyBridge brings together"><div><strong>One space</strong><span>For the school week ahead</span></div><div><strong>Your subjects</strong><span>Progress, topics, and targets</span></div><div><strong>Study time</strong><span>Planned around your life</span></div><div><strong>Your pace</strong><span>Small steps still count</span></div></section>
+          <button
+            className="sb-menu-toggle"
+            onClick={() => setMobileMenuOpen(val => !val)}
+            aria-label={mobileMenuOpen ? 'Close Navigation' : 'Open Navigation'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+
+          <nav className={`sb-nav ${mobileMenuOpen ? 'open' : ''}`} aria-label="Main navigation">
+            <a href="#features" onClick={closeMenu}>Features</a>
+            <a href="#about" onClick={closeMenu}>About</a>
+            <a href="#pricing" onClick={closeMenu}>Pricing</a>
+            <a href="#story" onClick={closeMenu}>Story</a>
+            <a href="#how-it-works" onClick={closeMenu}>How It Works</a>
+
+            <div className="sb-nav-actions">
+              <button
+                className="sb-login-link"
+                onClick={() => { closeMenu(); onLogin() }}
+              >
+                Log in
+              </button>
+              <button
+                className="sb-header-cta"
+                onClick={() => { closeMenu(); onRegister() }}
+              >
+                Get Started Free <ArrowRight size={14} />
+              </button>
+            </div>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        {/* ── 2. HERO SECTION ─────────────────────────────────── */}
+        <section className="sb-hero-section" id="top">
+          <div className="sb-hero-container">
+            {/* Left Column: Hero Copy */}
+            <div className="sb-hero-copy sb-reveal">
+              <div className="hero-pill-badge">
+                <span className="hero-pill-dot" />
+                <span>YOUR ACADEMIC COMPANION</span>
+              </div>
+
+              <h1 className="hero-headline">
+                Study Smarter.<br />
+                Know <span className="teal-text">What's Next.</span>
+              </h1>
+
+              <p className="hero-subtext">
+                StudyBridge is your personal academic operating system. Track your progress,
+                plan your study time, and get AI-powered guidance to reach your goals.
+              </p>
+
+              <div className="hero-actions-row">
+                <button className="landing-primary-btn" onClick={onRegister}>
+                  Get Started Free <ArrowRight size={16} />
+                </button>
+                <button
+                  className="landing-secondary-btn"
+                  onClick={() => setDemoModalOpen(true)}
+                >
+                  <span className="play-icon-circle"><Play size={12} fill="currentColor" /></span>
+                  Watch Demo
+                </button>
+              </div>
+
+              {/* 4-Item Feature Ribbon directly under actions */}
+              <div className="hero-ribbon-grid">
+                {benefitRibbon.map(({ icon: Icon, title, desc }) => (
+                  <div className="ribbon-item" key={title}>
+                    <span className="ribbon-icon-box">
+                      <Icon size={16} />
+                    </span>
+                    <div className="ribbon-text">
+                      <strong>{title}</strong>
+                      <small>{desc}</small>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column: Angled 3D Laptop Mockup */}
+            <div className="sb-hero-visual sb-reveal">
+              <HeroLaptopMockup />
+            </div>
+          </div>
+        </section>
+
+        {/* ── 3. WHY STUDYBRIDGE (ACADEMIC JOURNEY) ────────────── */}
+        <section className="sb-why-section" id="about">
+          {/* Watercolor misty mountain backdrop */}
+          <MistyMountainVector />
+
+          <div className="sb-why-container">
+            {/* Left Column: Copy & Checklist */}
+            <div className="sb-why-copy sb-reveal">
+              <span className="section-pill">WHY STUDYBRIDGE</span>
+              <h2 className="section-headline">
+                Your entire academic<br />journey, in one place.
+              </h2>
+              <p className="section-subtext">
+                From daily tasks to long-term goals, StudyBridge helps you stay organized,
+                understand your performance, and make smarter decisions about your studies.
+              </p>
+
+              <ul className="why-checklist">
+                {whyChecklist.map(item => (
+                  <li key={item}>
+                    <span className="check-badge">
+                      <Check size={14} />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Right Column: Layered Floating UI Cards */}
+            <div className="sb-why-cards sb-reveal">
+              {/* Floating AI Pill */}
+              <div className="why-floating-pill">
+                <Sparkles size={14} className="text-teal" />
+                <span>Study smarter with AI</span>
+              </div>
+
+              {/* Next Best Action Card */}
+              <div className="why-nba-card">
+                <div className="nba-card-top">
+                  <span className="nba-card-kicker">Next Best Action</span>
+                </div>
+                <h3 className="nba-card-title">Advanced Functions</h3>
+                <h4 className="nba-card-subtitle">Transformations</h4>
+                <div className="nba-card-tags">
+                  <span className="nba-tag-time"><Clock size={11} /> 45 min</span>
+                  <span className="nba-tag-pri">High priority</span>
+                </div>
+                <p className="nba-card-desc">
+                  Your performance is below your target and you haven't practiced recently.
+                </p>
+                <button
+                  className="nba-card-btn"
+                  onClick={onRegister}
+                >
+                  Start Focus Session <ArrowRight size={13} />
+                </button>
+              </div>
+
+              {/* Upcoming Test & Study Streak bottom row */}
+              <div className="why-bottom-cards-row">
+                <div className="mini-status-card">
+                  <div className="status-card-head">
+                    <Calendar size={13} className="text-teal" />
+                    <small>Upcoming Test</small>
+                  </div>
+                  <strong>Physics Test</strong>
+                  <span className="status-sub">Oct 20 · 12 days left</span>
+                  <div className="status-progress-track">
+                    <div className="status-progress-fill" style={{ width: '45%' }} />
+                  </div>
+                  <small className="status-percent">45%</small>
+                </div>
+
+                <div className="mini-status-card">
+                  <div className="status-card-head">
+                    <Flame size={14} className="text-flame" />
+                    <small>Study Streak</small>
+                  </div>
+                  <strong className="flame-digits">4 days</strong>
+                  <span className="status-sub">Keep it going!</span>
+                </div>
+              </div>
+
+              {/* Mobile Phone Mockup Card with Trend Chart */}
+              <div className="why-phone-card">
+                <div className="phone-card-head">
+                  <span className="phone-badge">Overall Target</span>
+                  <div className="phone-avg-row">
+                    <strong>82%</strong>
+                    <span className="phone-target-tag">Target: 90%</span>
+                  </div>
+                  <small className="phone-caption">Current Average</small>
+                </div>
+
+                {/* Smooth ascending trend SVG graph */}
+                <div className="phone-chart-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 160 65" className="phone-chart-svg" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="phone-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0f766e" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#0f766e" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M0 52 C30 50, 50 42, 80 34 C110 26, 130 18, 160 10 L160 65 L0 65 Z"
+                      fill="url(#phone-grad)"
+                    />
+                    <path
+                      d="M0 52 C30 50, 50 42, 80 34 C110 26, 130 18, 160 10"
+                      stroke="#0f766e"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                    <circle cx="160" cy="10" r="4" fill="#0f766e" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 4. POWERFUL FEATURES (8-GRID) ───────────────────── */}
+        <section className="sb-features-section" id="features">
+          <div className="sb-section-header sb-reveal">
+            <span className="section-pill">POWERFUL FEATURES</span>
+            <h2 className="section-headline">Everything you need to succeed.</h2>
+            <p className="section-subtext">
+              Smart tools. Personalized guidance. Real progress.
+            </p>
+          </div>
+
+          <div className="sb-features-grid sb-reveal">
+            {featureCards.map(({ icon: Icon, color, title, description }) => (
+              <article className="feature-item-card" key={title}>
+                <span className={`feature-icon-circle ${color}`}>
+                  <Icon size={20} />
+                </span>
+                <h3 className="feature-item-title">{title}</h3>
+                <p className="feature-item-desc">{description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* ── 5. UNIQUE SCROLLING STORY ANIMATION ─────────────── */}
+        <InteractiveStorySection />
+
+        {/* ── 6. HOW IT WORKS & SIMPLE PRICING (SIDE BY SIDE) ─── */}
+        <section className="sb-works-pricing-section" id="how-it-works">
+          <div className="sb-works-pricing-container">
+            {/* Left Column: How It Works */}
+            <div className="sb-works-col sb-reveal">
+              <span className="section-pill">HOW IT WORKS</span>
+              <h2 className="section-headline">
+                Get from where you are<br />
+                to where you want to be.
+              </h2>
+
+              <div className="works-steps-flow">
+                {howItWorksSteps.map(({ number, title, description }, idx) => (
+                  <div className="step-flow-item" key={number}>
+                    <div className="step-circle-badge">
+                      <span>{number}</span>
+                      {idx < howItWorksSteps.length - 1 && (
+                        <span className="step-connector-line" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="step-content">
+                      <h3 className="step-title">{title}</h3>
+                      <p className="step-desc">{description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column: Simple Pricing */}
+            <div className="sb-pricing-col sb-reveal" id="pricing">
+              <span className="section-pill">SIMPLE PRICING</span>
+              <h2 className="section-headline">
+                Free to get started.<br />
+                More power when you need it.
+              </h2>
+
+              <div className="pricing-cards-container">
+                {/* Free Tier Card */}
+                <div className="pricing-card card-free">
+                  <div className="pricing-card-header">
+                    <span className="pricing-tier-name">Free</span>
+                    <p className="pricing-tier-sub">The essential tools to stay on track</p>
+                  </div>
+
+                  <ul className="pricing-feature-list">
+                    {freeFeatures.map(f => (
+                      <li key={f}>
+                        <Check size={14} className="text-teal" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button className="pricing-cta-btn free-btn" onClick={onRegister}>
+                    Get Started Free
+                  </button>
+                </div>
+
+                {/* Pro Tier Card */}
+                <div className="pricing-card card-pro">
+                  <span className="pro-popular-badge">Most popular</span>
+
+                  <div className="pricing-card-header">
+                    <span className="pricing-tier-name">Pro</span>
+                    <p className="pricing-tier-sub">Advanced AI + powerful insights.</p>
+                  </div>
+
+                  <ul className="pricing-feature-list">
+                    {proFeatures.map(f => (
+                      <li key={f}>
+                        <Check size={14} className="text-teal" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button className="pricing-cta-btn pro-btn" onClick={onRegister}>
+                    Upgrade to Pro
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 7. BOTTOM CTA BANNER ────────────────────────────── */}
+        <section className="sb-bottom-cta-section sb-reveal">
+          <div className="bottom-cta-banner">
+            {/* Dark mountain forest backdrop */}
+            <BottomCtaMountainVector />
+
+            <div className="bottom-cta-content">
+              <h2 className="cta-headline">Your goals deserve a better plan.</h2>
+              <p className="cta-subtext">Start building better study habits with StudyBridge.</p>
+              <button className="cta-white-pill-btn" onClick={onRegister}>
+                Get Started Free <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ── 8. FOOTER ────────────────────────────────────────── */}
+      <footer className="sb-footer">
+        <div className="sb-footer-container">
+          <div className="footer-top-row">
+            <div className="footer-brand-box">
+              <a href="#top" className="sb-brand" aria-label="StudyBridge Home">
+                <StudyBridgeLogoMark />
+                <strong className="sb-brand-name">StudyBridge</strong>
+              </a>
+              <p className="footer-tagline">Study smarter. Know what's next.</p>
+            </div>
+
+            <div className="footer-nav-links">
+              <a href="#features">Features</a>
+              <a href="#pricing">Pricing</a>
+              <a href="#about">About</a>
+              <a href="#story">Story</a>
+              <a href="#how-it-works">How It Works</a>
+              <button type="button" onClick={() => setDemoModalOpen(true)}>Demo</button>
+            </div>
+          </div>
+
+          <div className="footer-bottom-row">
+            <div className="footer-legal-links">
+              <button type="button" onClick={() => {}}>Privacy Policy</button>
+              <button type="button" onClick={() => {}}>Terms of Service</button>
+              <button type="button" onClick={onLogin}>Log in</button>
+            </div>
+            <button className="footer-pill-cta" onClick={onRegister}>
+              Get Started Free <ArrowRight size={13} />
+            </button>
+          </div>
+
+          <div className="footer-copyright">
+            <small>© {new Date().getFullYear()} StudyBridge. All rights reserved.</small>
+          </div>
+        </div>
+      </footer>
+
+      {/* Interactive Demo Modal */}
+      <DemoInteractiveModal
+        isOpen={demoModalOpen}
+        onClose={() => setDemoModalOpen(false)}
+        onRegister={onRegister}
+      />
     </div>
-    </div>
-    <main>
-      <StudyStory />
-      <section className="value-section landing-reveal" id="about"><div className="value-heading"><span className="section-kicker">MADE FOR YOUR REAL SCHOOL WEEK</span><h2>Your academic journey,<br /><em>all in one place.</em></h2><p>When your work, goals, and study time live together, it’s easier to decide what deserves your attention next.</p><a className="inline-link" href="#how-it-works">See how it works <ArrowRight size={15} /></a></div><div className="value-list">{['Stay on top of assignments and deadlines', 'Understand grades and subject progress', 'Give difficult topics a little more attention', 'Build a study rhythm that fits your life'].map((item, index) => <div key={item}><span>{String(index + 1).padStart(2, '0')}</span><strong>{item}</strong><CheckCircle2 size={17} /></div>)}</div></section>
-      <FeatureShowcase />
-      <section className="steps-section landing-reveal" id="how-it-works"><div className="section-title"><span className="section-kicker">GET STARTED IN THREE STEPS</span><h2>Start where you are.</h2></div><div className="steps-grid"><article><span>01</span><h3>Add your study details</h3><p>Set up subjects, targets, and goals that make sense for you.</p></article><article><span>02</span><h3>Make a plan</h3><p>Organize schoolwork and find time for the next useful study session.</p></article><article><span>03</span><h3>Learn as you go</h3><p>Review your progress and adjust your plan as the term changes.</p></article></div></section>
-      <section className="pricing-section landing-reveal" id="pricing"><div className="section-title"><span className="section-kicker">SIMPLE BY DESIGN</span><h2>Start free. Keep your options open.</h2><p>Core planning tools are here to help you build a routine, without a paywall around the basics.</p></div><div className="pricing-grid"><article className="price-card"><div><span className="price-label">FREE</span><h3>Your study essentials</h3><p>Everything you need to create a clear plan and build steady habits.</p></div><ul>{['Planner and task list', 'Subjects and grade tracking', 'Focus timer and session history', 'Goals and progress overview'].map(x => <li key={x}><Check size={15} />{x}</li>)}</ul><button className="landing-button price-cta" onClick={onRegister}>Get started free <ArrowRight size={15} /></button></article><article className="price-card planned"><div><span className="price-label">ON THE ROADMAP</span><h3>StudyBridge Pro</h3><p>Advanced study tools are being explored for a future plan.</p></div><ul>{['More adaptive practice', 'Deeper progress insights', 'Guided exam preparation', 'Additional planning support'].map(x => <li key={x}><Sparkles size={15} />{x}</li>)}</ul><span className="planned-note">Planned · pricing not yet set</span></article></div></section>
-      <section className="landing-cta landing-reveal"><span className="cta-decoration"><ArrowDown size={20} /></span><span className="section-kicker">ONE SMALL STEP IS A GOOD START</span><h2>Your goals deserve<br />a better plan.</h2><p>Build study habits that help you feel more prepared, one week at a time.</p><button className="landing-button light" onClick={onRegister}>Get started free <ArrowRight size={16} /></button></section>
-    </main>
-    <footer className="landing-footer"><div className="footer-brand"><a href="#top" className="landing-brand"><Mark /><strong>StudyBridge</strong></a><p>A little more clarity for the work ahead.</p><a className="hero-photo-credit" href="https://unsplash.com/photos/a-desk-with-a-notebook-headphones-and-a-potted-plant-T7yUACjd3hU" target="_blank" rel="noreferrer">Desk photo by Kelly Sikkema / Unsplash</a></div><div className="footer-links"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#about">About</a><button onClick={onLogin}>Log in</button><button onClick={onRegister}>Create account</button></div><small>© {new Date().getFullYear()} StudyBridge</small></footer>
-    {demoOpen && <div className="demo-backdrop" onClick={event => { if (event.target === event.currentTarget) setDemoOpen(false) }}><section ref={demoDialogRef} id="studybridge-demo" className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title" tabIndex={-1}><button className="demo-close" onClick={() => setDemoOpen(false)} aria-label="Close demo"><X size={19} /></button><span className="section-kicker">A QUICK LOOK</span><h2 id="demo-title">A little more clarity, from day one.</h2><p>This sample workspace shows how your plan can come together. Your account starts empty, and your own subjects, sessions, and tasks fill it in as you go.</p><ProductPreview /><div className="demo-actions"><button className="landing-button" onClick={() => { setDemoOpen(false); onRegister() }}>Create your workspace <ArrowRight size={15} /></button><button className="text-action" onClick={() => setDemoOpen(false)}>Close preview</button></div></section></div>}
-  </div>
+  )
 }
