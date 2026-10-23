@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { LazyMotion, domAnimation, m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import {
   Activity,
   ArrowRight,
@@ -28,6 +29,8 @@ import {
   Zap
 } from 'lucide-react'
 import './landing.css'
+import { Button } from './components/ui/button'
+import { SpotlightCard } from './components/ui/spotlight-card'
 
 /* ── Static Data ────────────────────────────────────────── */
 
@@ -879,6 +882,10 @@ export default function LandingPage({ onLogin, onRegister }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [demoModalOpen, setDemoModalOpen] = useState(false)
   const rootRef = useRef(null)
+  const heroRef = useRef(null)
+  const reduceMotion = useReducedMotion()
+  const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] })
+  const laptopParallax = useTransform(heroProgress, [0, 1], [0, 28])
 
   const closeMenu = () => setMobileMenuOpen(false)
 
@@ -912,6 +919,7 @@ export default function LandingPage({ onLogin, onRegister }) {
   }, [])
 
   return (
+    <LazyMotion features={domAnimation}>
     <div className="studybridge-landing" ref={rootRef}>
 
       {/* ── 1. STICKY NAVBAR ─────────────────────────────────── */}
@@ -945,12 +953,12 @@ export default function LandingPage({ onLogin, onRegister }) {
               >
                 Log in
               </button>
-              <button
-                className="sb-header-cta"
+              <Button
+                variant="header"
                 onClick={() => { closeMenu(); onRegister() }}
               >
                 Get Started Free <ArrowRight size={14} />
-              </button>
+              </Button>
             </div>
           </nav>
         </div>
@@ -958,40 +966,40 @@ export default function LandingPage({ onLogin, onRegister }) {
 
       <main>
         {/* ── 2. HERO SECTION ─────────────────────────────────── */}
-        <section className="sb-hero-section" id="top">
+        <section className="sb-hero-section" id="top" ref={heroRef}>
           <div className="sb-hero-container">
             {/* Left Column: Hero Copy */}
-            <div className="sb-hero-copy sb-reveal">
-              <div className="hero-pill-badge">
+            <m.div className="sb-hero-copy" initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.72, ease: [0.2, 0.7, 0.25, 1] }}>
+              <m.div className="hero-pill-badge" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.5 }}>
                 <span className="hero-pill-dot" />
                 <span>YOUR ACADEMIC COMPANION</span>
-              </div>
+              </m.div>
 
-              <h1 className="hero-headline">
+              <m.h1 className="hero-headline" initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16, duration: 0.64, ease: [0.2, 0.7, 0.25, 1] }}>
                 Study Smarter.<br />
                 Know <span className="teal-text">What's Next.</span>
-              </h1>
+              </m.h1>
 
-              <p className="hero-subtext">
+              <m.p className="hero-subtext" initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.56 }}>
                 StudyBridge is your personal academic operating system. Track your progress,
                 plan your study time, and get AI-powered guidance to reach your goals.
-              </p>
+              </m.p>
 
-              <div className="hero-actions-row">
-                <button className="landing-primary-btn" onClick={onRegister}>
+              <m.div className="hero-actions-row" initial={reduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.34, duration: 0.52 }}>
+                <Button onClick={onRegister}>
                   Get Started Free <ArrowRight size={16} />
-                </button>
-                <button
-                  className="landing-secondary-btn"
+                </Button>
+                <Button
+                  variant="secondary"
                   onClick={() => setDemoModalOpen(true)}
                 >
                   <span className="play-icon-circle"><Play size={12} fill="currentColor" /></span>
                   Watch Demo
-                </button>
-              </div>
+                </Button>
+              </m.div>
 
               {/* 4-Item Feature Ribbon directly under actions */}
-              <div className="hero-ribbon-grid">
+              <m.div className="hero-ribbon-grid" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.48, duration: 0.6 }}>
                 {benefitRibbon.map(({ icon: Icon, title, desc }) => (
                   <div className="ribbon-item" key={title}>
                     <span className="ribbon-icon-box">
@@ -1003,13 +1011,15 @@ export default function LandingPage({ onLogin, onRegister }) {
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
+              </m.div>
+            </m.div>
 
             {/* Right Column: Angled 3D Laptop Mockup */}
-            <div className="sb-hero-visual sb-reveal">
-              <HeroLaptopMockup />
-            </div>
+            <m.div className="sb-hero-visual" initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.9, delay: 0.18, ease: [0.2, 0.7, 0.25, 1] }}>
+              <m.div style={reduceMotion ? undefined : { y: laptopParallax }}>
+                <HeroLaptopMockup />
+              </m.div>
+            </m.div>
           </div>
         </section>
 
@@ -1148,13 +1158,13 @@ export default function LandingPage({ onLogin, onRegister }) {
 
           <div className="sb-features-grid">
             {featureCards.map(({ icon: Icon, color, title, description }) => (
-              <article className="feature-item-card sb-reveal" key={title}>
+              <SpotlightCard className="sb-reveal" key={title}>
                 <span className={`feature-icon-circle ${color}`}>
                   <Icon size={20} />
                 </span>
                 <h3 className="feature-item-title">{title}</h3>
                 <p className="feature-item-desc">{description}</p>
-              </article>
+              </SpotlightCard>
             ))}
           </div>
         </section>
@@ -1311,5 +1321,6 @@ export default function LandingPage({ onLogin, onRegister }) {
         onRegister={onRegister}
       />
     </div>
+    </LazyMotion>
   )
 }
