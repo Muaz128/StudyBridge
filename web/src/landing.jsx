@@ -267,12 +267,12 @@ function BottomCtaMountainVector() {
             <stop offset="100%" stopColor="#082b28" />
           </linearGradient>
           <linearGradient id="cta-mtn-back" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#236f67" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#14554f" stopOpacity="0.42" />
+            <stop offset="0%" stopColor="#1c5b54" stopOpacity="0.62" />
+            <stop offset="100%" stopColor="#124740" stopOpacity="0.28" />
           </linearGradient>
           <linearGradient id="cta-mtn-mid" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#176058" />
-            <stop offset="100%" stopColor="#0d4741" />
+            <stop offset="0%" stopColor="#14534c" />
+            <stop offset="100%" stopColor="#0e403a" />
           </linearGradient>
           <linearGradient id="cta-mtn-front" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#0c3f39" />
@@ -290,21 +290,21 @@ function BottomCtaMountainVector() {
 
         {/* Middle ridge adds depth to the valley silhouette */}
         <path
-          d="M0 300L210 232L430 270L690 178L910 255L1130 184L1335 248L1400 230V380H0Z"
+          d="M0 300L210 232L430 270L690 150L910 255L1130 184L1335 248L1400 230V380H0Z"
           fill="url(#cta-mtn-mid)"
-          opacity="0.9"
+          opacity="0.52"
         />
 
         {/* Closer mountain ridge with summit peak and flag */}
         <path data-cta-ridge="front"
-          d="M0 326L205 258L420 298L690 180L890 266L1115 210L1325 274L1400 252V380H0Z"
+          d="M0 326L205 258L420 298L780 145L960 266L1115 210L1325 274L1400 252V380H0Z"
           fill="url(#cta-mtn-front)"
         />
 
         {/* Summit Peak Flag */}
         <g data-cta-flag>
-          <line x1="690" y1="180" x2="690" y2="151" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
-          <polygon points="690,151 709,158 690,165" fill="#f43f5e" />
+          <line x1="780" y1="145" x2="780" y2="116" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
+          <polygon points="780,116 799,123 780,130" fill="#f43f5e" />
         </g>
 
         {/* Pine silhouettes on slopes */}
