@@ -267,12 +267,16 @@ function BottomCtaMountainVector() {
             <stop offset="100%" stopColor="#082b28" />
           </linearGradient>
           <linearGradient id="cta-mtn-back" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#195952" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#0b3834" stopOpacity="0" />
+            <stop offset="0%" stopColor="#236f67" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#14554f" stopOpacity="0.42" />
+          </linearGradient>
+          <linearGradient id="cta-mtn-mid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#176058" />
+            <stop offset="100%" stopColor="#0d4741" />
           </linearGradient>
           <linearGradient id="cta-mtn-front" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0f3d38" />
-            <stop offset="100%" stopColor="#051f1c" />
+            <stop offset="0%" stopColor="#0c3f39" />
+            <stop offset="100%" stopColor="#062c28" />
           </linearGradient>
         </defs>
 
@@ -280,20 +284,27 @@ function BottomCtaMountainVector() {
 
         {/* Distant mountain skyline */}
         <path data-cta-ridge="back"
-          d="M0 240L200 180L420 220L680 110L880 200L1120 140L1300 210L1400 190V380H0Z"
+          d="M0 258L190 194L390 236L665 116L860 194L1080 142L1260 208L1400 182V380H0Z"
           fill="url(#cta-mtn-back)"
+        />
+
+        {/* Middle ridge adds depth to the valley silhouette */}
+        <path
+          d="M0 300L210 232L430 270L690 178L910 255L1130 184L1335 248L1400 230V380H0Z"
+          fill="url(#cta-mtn-mid)"
+          opacity="0.9"
         />
 
         {/* Closer mountain ridge with summit peak and flag */}
         <path data-cta-ridge="front"
-          d="M0 290L220 220L490 270L780 160L960 250L1180 190L1350 260L1400 240V380H0Z"
+          d="M0 326L205 258L420 298L690 180L890 266L1115 210L1325 274L1400 252V380H0Z"
           fill="url(#cta-mtn-front)"
         />
 
-        {/* Summit Peak Flag at x=780, y=160 */}
+        {/* Summit Peak Flag */}
         <g data-cta-flag>
-          <line x1="780" y1="160" x2="780" y2="136" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
-          <polygon points="780,136 798,143 780,150" fill="#f43f5e" />
+          <line x1="690" y1="180" x2="690" y2="151" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
+          <polygon points="690,151 709,158 690,165" fill="#f43f5e" />
         </g>
 
         {/* Pine silhouettes on slopes */}
@@ -555,6 +566,7 @@ function InteractiveStorySection() {
     if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let disposed = false
     let triggerInstance = null
+    let mediaContext = null
 
     Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(
       ([gsapModule, triggerModule]) => {
@@ -562,22 +574,38 @@ function InteractiveStorySection() {
         const { gsap } = gsapModule
         gsap.registerPlugin(triggerModule.ScrollTrigger)
 
-        triggerInstance = triggerModule.ScrollTrigger.create({
-          trigger: container,
-          start: 'top top+=80',
-          end: '+=1600',
-          pin: true,
-          scrub: 0.4,
-          onUpdate: self => {
-            const progress = self.progress
-            const chapterIndex = Math.min(
-              Math.floor(progress * storyChapters.length),
-              storyChapters.length - 1
-            )
-            setActiveChapter(chapterIndex)
+        mediaContext = gsap.matchMedia()
+        mediaContext.add('(min-width: 901px) and (min-height: 900px)', () => {
+          // Pin only when the whole story fits below the sticky navigation.
+          // Smaller screens retain clickable chapter tabs without a long spacer.
+          if (container.offsetHeight > window.innerHeight - 96) return undefined
+          let lastChapter = -1
+          triggerInstance = triggerModule.ScrollTrigger.create({
+            trigger: container,
+            start: 'top top+=72',
+            end: '+=720',
+            pin: true,
+            anticipatePin: 1,
+            scrub: 0.65,
+            invalidateOnRefresh: true,
+            onUpdate: self => {
+              const chapterIndex = Math.min(
+                Math.floor(self.progress * storyChapters.length),
+                storyChapters.length - 1
+              )
+              if (chapterIndex !== lastChapter) {
+                lastChapter = chapterIndex
+                setActiveChapter(chapterIndex)
+              }
+            }
+          })
+          storyTriggerRef.current = triggerInstance
+          return () => {
+            triggerInstance?.kill()
+            triggerInstance = null
+            storyTriggerRef.current = null
           }
         })
-        storyTriggerRef.current = triggerInstance
       }
     ).catch(() => {
       // Keep the story's chapter controls usable if the optional animation chunk fails to load.
@@ -587,7 +615,8 @@ function InteractiveStorySection() {
     return () => {
       disposed = true
       storyTriggerRef.current = null
-      if (triggerInstance) triggerInstance.kill()
+      mediaContext?.revert()
+      triggerInstance?.kill()
     }
   }, [])
 
@@ -970,6 +999,7 @@ export default function LandingPage({ onLogin, onRegister }) {
       return
     }
 
+    let fallbackTimer
     const observer = new IntersectionObserver(
       entries => {
         entries.forEach(entry => {
@@ -983,7 +1013,16 @@ export default function LandingPage({ onLogin, onRegister }) {
     )
 
     items.forEach(node => observer.observe(node))
-    return () => observer.disconnect()
+    // If a browser pauses intersection callbacks during restore or a fast hash jump,
+    // reveal the remaining copy after a short delay instead of leaving it hidden.
+    fallbackTimer = window.setTimeout(() => {
+      items.forEach(node => node.classList.add('is-visible'))
+      observer.disconnect()
+    }, 8000)
+    return () => {
+      window.clearTimeout(fallbackTimer)
+      observer.disconnect()
+    }
   }, [])
 
   return (

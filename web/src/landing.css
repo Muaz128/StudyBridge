@@ -3215,9 +3215,14 @@
 }
 
 .studybridge-landing .scroll-story-section {
-  padding-top: clamp(76px, 8vw, 108px);
-  padding-bottom: clamp(82px, 9vw, 120px);
+  padding-top: clamp(56px, 6vw, 78px);
+  padding-bottom: clamp(64px, 7vw, 90px);
   background: linear-gradient(160deg,#e9f3ed 0%,#f6f8f3 48%,#e8f2ed 100%);
+}
+
+.studybridge-landing .story-stage-viewport {
+  min-height: 400px;
+  padding: 24px;
 }
 
 .studybridge-landing .story-narrative-card,
@@ -3229,7 +3234,7 @@
 .studybridge-landing .sb-works-pricing-section {
   max-width: 1380px;
   padding-top: clamp(80px, 8vw, 112px);
-  padding-bottom: clamp(70px, 7vw, 100px);
+  padding-bottom: 12px;
 }
 
 .studybridge-landing .sb-works-pricing-container {
@@ -3637,7 +3642,7 @@
 .studybridge-landing .sb-bottom-cta-section {
   width: 100%;
   max-width: none;
-  padding: clamp(48px, 5vw, 72px) clamp(18px, 2.3vw, 44px) 0;
+  padding: clamp(28px, 3vw, 44px) clamp(18px, 2.3vw, 44px) 0;
   background: #f7f8f3;
 }
 
@@ -3775,6 +3780,14 @@
 
   .studybridge-landing .bottom-cta-content {
     padding: 40px 0;
+  }
+
+  /* Keep the storybook ridgeline below the copy when the banner stacks. */
+  .studybridge-landing .bottom-cta-mountain-bg svg {
+    position: absolute;
+    inset: auto 0 0;
+    height: 42%;
+    max-height: none;
   }
 
   .studybridge-landing .bottom-cta-content .cta-headline {
