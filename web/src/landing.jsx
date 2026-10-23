@@ -887,6 +887,8 @@ export default function LandingPage({ onLogin, onRegister }) {
     const el = rootRef.current
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
+    el.classList.add('motion-ready')
+
     const items = el.querySelectorAll('.sb-reveal')
     if (!('IntersectionObserver' in window)) {
       items.forEach(node => node.classList.add('is-visible'))
@@ -1144,9 +1146,9 @@ export default function LandingPage({ onLogin, onRegister }) {
             </p>
           </div>
 
-          <div className="sb-features-grid sb-reveal">
+          <div className="sb-features-grid">
             {featureCards.map(({ icon: Icon, color, title, description }) => (
-              <article className="feature-item-card" key={title}>
+              <article className="feature-item-card sb-reveal" key={title}>
                 <span className={`feature-icon-circle ${color}`}>
                   <Icon size={20} />
                 </span>
