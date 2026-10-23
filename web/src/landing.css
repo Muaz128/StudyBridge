@@ -2768,6 +2768,23 @@
     grid-template-columns: 1fr;
   }
 
+  .story-top-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .story-chapter-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: thin;
+  }
+
+  .chapter-tab-btn {
+    flex: 0 0 auto;
+  }
+
   .hero-ribbon-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
@@ -2794,6 +2811,35 @@
 }
 
 @media (max-width: 600px) {
+  .scroll-story-section {
+    padding: 64px 18px 76px;
+  }
+
+  .story-main-title {
+    font-size: clamp(30px, 9vw, 38px);
+  }
+
+  .story-main-sub {
+    font-size: 14px;
+  }
+
+  .story-stage-viewport {
+    min-height: 360px;
+    padding: 18px;
+  }
+
+  .story-narrative-card {
+    padding: 28px 23px;
+  }
+
+  .story-beat-kicker {
+    align-items: flex-start;
+  }
+
+  .beat-tag {
+    line-height: 1.5;
+  }
+
   .sb-hero-section {
     padding: 40px 20px 60px;
   }

@@ -93,7 +93,7 @@ const featureCards = [
     icon: LineChart,
     color: 'emerald',
     title: 'Academic Progress Analytics',
-    description: 'See your growth and spot new opportunities through clear visual reports and milestone milestones.'
+    description: 'See your growth and spot new opportunities through clear visual reports and meaningful milestones.'
   }
 ]
 
@@ -482,11 +482,12 @@ function HeroLaptopMockup() {
 function InteractiveStorySection() {
   const [activeChapter, setActiveChapter] = useState(0)
   const storyContainerRef = useRef(null)
+  const storyTriggerRef = useRef(null)
 
   /* GSAP ScrollTrigger Scrubbing Setup */
   useEffect(() => {
     const container = storyContainerRef.current
-    if (!container) return
+    if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let disposed = false
     let triggerInstance = null
 
@@ -511,14 +512,28 @@ function InteractiveStorySection() {
             setActiveChapter(chapterIndex)
           }
         })
+        storyTriggerRef.current = triggerInstance
       }
-    )
+    ).catch(() => {
+      // Keep the story's chapter controls usable if the optional animation chunk fails to load.
+      storyTriggerRef.current = null
+    })
 
     return () => {
       disposed = true
+      storyTriggerRef.current = null
       if (triggerInstance) triggerInstance.kill()
     }
   }, [])
+
+  const selectChapter = index => {
+    setActiveChapter(index)
+    const trigger = storyTriggerRef.current
+    if (!trigger) return
+    const progress = (index + 0.5) / storyChapters.length
+    trigger.scroll(trigger.start + (trigger.end - trigger.start) * progress)
+    trigger.update()
+  }
 
   const current = storyChapters[activeChapter]
 
@@ -545,7 +560,7 @@ function InteractiveStorySection() {
                 role="tab"
                 aria-selected={activeChapter === i}
                 className={`chapter-tab-btn ${activeChapter === i ? 'active' : ''}`}
-                onClick={() => setActiveChapter(i)}
+                onClick={() => selectChapter(i)}
               >
                 <span className="tab-dot" />
                 <span className="tab-label">{chapter.tag.split(' · ')[1]}</span>
