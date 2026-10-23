@@ -279,20 +279,22 @@ function BottomCtaMountainVector() {
         <rect width="1400" height="380" fill="url(#cta-sky)" />
 
         {/* Distant mountain skyline */}
-        <path
+        <path data-cta-ridge="back"
           d="M0 240L200 180L420 220L680 110L880 200L1120 140L1300 210L1400 190V380H0Z"
           fill="url(#cta-mtn-back)"
         />
 
         {/* Closer mountain ridge with summit peak and flag */}
-        <path
+        <path data-cta-ridge="front"
           d="M0 290L220 220L490 270L780 160L960 250L1180 190L1350 260L1400 240V380H0Z"
           fill="url(#cta-mtn-front)"
         />
 
         {/* Summit Peak Flag at x=780, y=160 */}
-        <line x1="780" y1="160" x2="780" y2="136" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
-        <polygon points="780,136 798,143 780,150" fill="#f43f5e" />
+        <g data-cta-flag>
+          <line x1="780" y1="160" x2="780" y2="136" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
+          <polygon points="780,136 798,143 780,150" fill="#f43f5e" />
+        </g>
 
         {/* Pine silhouettes on slopes */}
         <g fill="#072622">
@@ -311,6 +313,65 @@ function BottomCtaMountainVector() {
 }
 
 /* ── Hero Laptop Dashboard UI Mockup ────────────────────── */
+
+function BottomCtaSection({ onRegister }) {
+  const sectionRef = useRef(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    let disposed = false
+    let context
+    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapModule, triggerModule]) => {
+      if (disposed) return
+      const { gsap } = gsapModule
+      gsap.registerPlugin(triggerModule.ScrollTrigger)
+      context = gsap.context(() => {
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 88%',
+            end: 'top 36%',
+            scrub: 0.55
+          }
+        })
+        timeline
+          .fromTo('[data-cta-ridge="back"]', { y: 30, opacity: 0.1 }, { y: 0, opacity: 1, ease: 'none' }, 0)
+          .fromTo('[data-cta-ridge="front"]', { y: 42, opacity: 0.15 }, { y: 0, opacity: 1, ease: 'none' }, 0.08)
+          .fromTo('[data-cta-copy]', { y: 18, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out' }, 0.12)
+          .fromTo('[data-cta-flag]', { y: 13, opacity: 0, rotate: -3 }, { y: 0, opacity: 1, rotate: 0, ease: 'power2.out' }, 0.28)
+      }, section)
+    }).catch(() => {})
+
+    return () => {
+      disposed = true
+      context?.revert()
+    }
+  }, [])
+
+  const reduceMotion = useReducedMotion()
+  return (
+    <section className="sb-bottom-cta-section" ref={sectionRef}>
+      <div className="bottom-cta-banner">
+        <BottomCtaMountainVector />
+        <div className="bottom-cta-content" data-cta-copy>
+          <h2 className="cta-headline">Your goals deserve a better plan.</h2>
+          <p className="cta-subtext">Start building better study habits with StudyBridge.</p>
+          <m.button
+            className="cta-white-pill-btn"
+            onClick={onRegister}
+            whileHover={reduceMotion ? undefined : { y: -2 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+          >
+            Get Started Free <ArrowRight size={16} />
+          </m.button>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 function HeroLaptopMockup() {
   return (
@@ -1266,20 +1327,7 @@ export default function LandingPage({ onLogin, onRegister }) {
         </section>
 
         {/* ── 7. BOTTOM CTA BANNER ────────────────────────────── */}
-        <section className="sb-bottom-cta-section sb-reveal">
-          <div className="bottom-cta-banner">
-            {/* Dark mountain forest backdrop */}
-            <BottomCtaMountainVector />
-
-            <div className="bottom-cta-content">
-              <h2 className="cta-headline">Your goals deserve a better plan.</h2>
-              <p className="cta-subtext">Start building better study habits with StudyBridge.</p>
-              <button className="cta-white-pill-btn" onClick={onRegister}>
-                Get Started Free <ArrowRight size={15} />
-              </button>
-            </div>
-          </div>
-        </section>
+        <BottomCtaSection onRegister={onRegister} />
       </main>
 
       {/* ── 8. FOOTER ────────────────────────────────────────── */}
