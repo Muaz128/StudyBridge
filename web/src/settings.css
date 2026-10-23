@@ -260,3 +260,7 @@ button{border:0}
 @media(max-width:480px){.auth-home-link{top:10px;left:10px;padding:7px 9px;font-size:10px}}
 .auth-back-arrow{position:fixed;z-index:6;top:14px;left:14px;width:34px;height:34px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#172b34}.auth-back-arrow:hover{background:rgba(255,255,255,.65);color:#123b4a}.auth-back-arrow:focus-visible{outline:2px solid #176b87;outline-offset:2px}
 @media(max-width:480px){.auth-back-arrow{top:8px;left:8px;width:32px;height:32px}}
+
+.auth-page-redesign .auth-back-arrow{color:#0f172a}
+.auth-page-redesign .auth-back-arrow:hover{background:#ccfbf1;color:#0f766e}
+.auth-page-redesign .auth-back-arrow:focus-visible{outline-color:#0f766e}
