@@ -259,64 +259,62 @@ function MistyMountainVector() {
 function BottomCtaMountainVector() {
   return (
     <div className="bottom-cta-mountain-bg" aria-hidden="true">
-      <svg viewBox="0 0 1400 380" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 1440 300" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="cta-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0f453f" />
-            <stop offset="60%" stopColor="#0b3834" />
-            <stop offset="100%" stopColor="#082b28" />
+          <linearGradient id="cta-sky" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#075365" />
+            <stop offset="52%" stopColor="#087f8b" />
+            <stop offset="100%" stopColor="#176d79" />
           </linearGradient>
-          <linearGradient id="cta-mtn-back" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1c5b54" stopOpacity="0.62" />
-            <stop offset="100%" stopColor="#124740" stopOpacity="0.28" />
+          <linearGradient id="cta-mtn-back" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stopColor="#70b8b3" />
+            <stop offset="100%" stopColor="#2c8a91" />
           </linearGradient>
-          <linearGradient id="cta-mtn-mid" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14534c" />
-            <stop offset="100%" stopColor="#0e403a" />
+          <linearGradient id="cta-mtn-mid" x1="0" y1="0" x2="0.7" y2="1">
+            <stop offset="0%" stopColor="#368c91" />
+            <stop offset="100%" stopColor="#126b77" />
           </linearGradient>
           <linearGradient id="cta-mtn-front" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0c3f39" />
-            <stop offset="100%" stopColor="#062c28" />
+            <stop offset="0%" stopColor="#176e79" />
+            <stop offset="100%" stopColor="#0a4e5e" />
           </linearGradient>
         </defs>
 
-        <rect width="1400" height="380" fill="url(#cta-sky)" />
+        {/* A curved horizon lets the scene flow out of the cream page like the reference. */}
+        <path d="M0 48C150 24 260 45 394 47C536 49 625 75 774 63C919 51 1033 57 1168 34C1288 13 1372 19 1440 26V300H0Z" fill="url(#cta-sky)" />
+        <circle cx="1130" cy="90" r="86" fill="#d9e8bd" opacity="0.12" />
 
-        {/* Distant mountain skyline */}
+        {/* Soft, rolling foothills carry the colour across the whole banner. */}
         <path data-cta-ridge="back"
-          d="M0 258L190 194L390 236L665 116L860 194L1080 142L1260 208L1400 182V380H0Z"
-          fill="url(#cta-mtn-back)"
+          d="M0 160C150 132 250 168 390 190C520 211 635 184 760 158C910 126 1040 153 1160 181C1270 207 1360 183 1440 165V300H0Z"
+          fill="url(#cta-mtn-back)" opacity="0.7"
         />
 
-        {/* Middle ridge adds depth to the valley silhouette */}
-        <path
-          d="M0 300L210 232L430 270L690 150L910 255L1130 184L1335 248L1400 230V380H0Z"
+        {/* Layered mountain range rising on the right like the reference. */}
+        <path data-cta-ridge="mid"
+          d="M610 300L812 228L930 246L1085 164L1172 200L1316 78L1390 148L1440 122V300Z"
           fill="url(#cta-mtn-mid)"
-          opacity="0.52"
         />
 
-        {/* Closer mountain ridge with summit peak and flag */}
+        {/* Foreground hill sweeps back toward the study message. */}
         <path data-cta-ridge="front"
-          d="M0 326L205 258L420 298L780 145L960 266L1115 210L1325 274L1400 252V380H0Z"
+          d="M0 227C156 196 272 226 406 248C554 272 684 224 819 207C936 193 1018 225 1115 242C1248 266 1340 231 1440 211V300H0Z"
           fill="url(#cta-mtn-front)"
         />
 
-        {/* Summit Peak Flag */}
-        <g data-cta-flag>
-          <line x1="780" y1="145" x2="780" y2="116" stroke="#f8faf9" strokeWidth="2" strokeLinecap="round" />
-          <polygon points="780,116 799,123 780,130" fill="#f43f5e" />
-        </g>
+        {/* A pale winding trail gives the landscape its own path forward. */}
+        <path data-cta-river pathLength="1" strokeDasharray="1" d="M690 310C770 275 806 282 864 253C922 223 956 229 1008 196C1050 169 1081 154 1110 141" stroke="#c1e3d4" strokeWidth="15" strokeLinecap="round" opacity="0.78" />
+        <path d="M690 310C770 275 806 282 864 253C922 223 956 229 1008 196C1050 169 1081 154 1110 141" stroke="#f2f2d9" strokeWidth="5" strokeLinecap="round" opacity="0.92" />
 
-        {/* Pine silhouettes on slopes */}
-        <g fill="#072622">
-          <polygon points="120,290 115,325 125,325" />
-          <polygon points="120,280 113,310 127,310" />
-          <polygon points="140,295 136,330 144,330" />
-          <polygon points="320,280 316,315 324,315" />
-          <polygon points="340,285 336,320 344,320" />
-          <polygon points="980,265 975,305 985,305" />
-          <polygon points="1010,270 1006,310 1014,310" />
-          <polygon points="1260,275 1255,315 1265,315" />
+        {/* Summit flag and small evergreen silhouettes. */}
+        <g data-cta-flag>
+          <line x1="1316" y1="78" x2="1316" y2="41" stroke="#f4f7ee" strokeWidth="3" strokeLinecap="round" />
+          <path d="M1317 42L1346 50L1317 59Z" fill="#ee6571" />
+        </g>
+        <g fill="#07505d" opacity="0.8">
+          <path d="M1368 257L1357 288H1379Z M1368 244L1352 280H1384Z M1368 232L1357 261H1379Z" />
+          <path d="M1406 265L1398 290H1414Z M1406 253L1394 282H1418Z M1406 241L1399 265H1413Z" />
+          <path d="M1254 272L1248 292H1260Z M1254 261L1245 283H1263Z M1254 251L1248 270H1260Z" />
         </g>
       </svg>
     </div>
@@ -348,8 +346,10 @@ function BottomCtaSection({ onRegister }) {
           }
         })
         timeline
-          .fromTo('[data-cta-ridge="back"]', { y: 30, opacity: 0.1 }, { y: 0, opacity: 1, ease: 'none' }, 0)
-          .fromTo('[data-cta-ridge="front"]', { y: 42, opacity: 0.15 }, { y: 0, opacity: 1, ease: 'none' }, 0.08)
+          .fromTo('[data-cta-ridge="back"]', { y: 26, opacity: 0.38 }, { y: 0, opacity: 0.7, ease: 'none' }, 0)
+          .fromTo('[data-cta-ridge="mid"]', { y: 38, opacity: 0.52 }, { y: 0, opacity: 1, ease: 'none' }, 0.05)
+          .fromTo('[data-cta-ridge="front"]', { y: 32, opacity: 0.45 }, { y: 0, opacity: 1, ease: 'none' }, 0.1)
+          .fromTo('[data-cta-river]', { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none' }, 0.12)
           .fromTo('[data-cta-copy]', { y: 18, opacity: 0 }, { y: 0, opacity: 1, ease: 'power2.out' }, 0.12)
           .fromTo('[data-cta-flag]', { y: 13, opacity: 0, rotate: -3 }, { y: 0, opacity: 1, rotate: 0, ease: 'power2.out' }, 0.28)
       }, section)
@@ -1372,7 +1372,7 @@ export default function LandingPage({ onLogin, onRegister }) {
       {/* ── 8. FOOTER ────────────────────────────────────────── */}
       <footer className="sb-footer">
         <div className="sb-footer-container">
-          <div className="footer-top-row">
+          <div className="footer-main-row">
             <div className="footer-brand-box">
               <a href="#top" className="sb-brand" aria-label="StudyBridge Home">
                 <StudyBridgeLogoMark />
@@ -1381,25 +1381,25 @@ export default function LandingPage({ onLogin, onRegister }) {
               <p className="footer-tagline">Study smarter. Know what's next.</p>
             </div>
 
-            <div className="footer-nav-links">
+            <nav className="footer-nav-links" aria-label="Footer navigation">
               <a href="#features">Features</a>
               <a href="#pricing">Pricing</a>
               <a href="#about">About</a>
               <a href="#story">Story</a>
               <a href="#how-it-works">How It Works</a>
-              <button type="button" onClick={openDemo}>Demo</button>
-            </div>
-          </div>
+              <button type="button" onClick={openDemo}>Contact</button>
+            </nav>
 
-          <div className="footer-bottom-row">
-            <div className="footer-legal-links">
-              <button type="button" onClick={() => {}}>Privacy Policy</button>
-              <button type="button" onClick={() => {}}>Terms of Service</button>
-              <button type="button" onClick={onLogin}>Log in</button>
+            <div className="footer-actions">
+              <div className="footer-legal-links">
+                <button type="button" onClick={() => {}}>Privacy Policy</button>
+                <button type="button" onClick={() => {}}>Terms of Service</button>
+                <button type="button" onClick={onLogin}>Log in</button>
+              </div>
+              <button className="footer-pill-cta" onClick={onRegister}>
+                Get Started Free <ArrowRight size={13} />
+              </button>
             </div>
-            <button className="footer-pill-cta" onClick={onRegister}>
-              Get Started Free <ArrowRight size={13} />
-            </button>
           </div>
 
           <div className="footer-copyright">
