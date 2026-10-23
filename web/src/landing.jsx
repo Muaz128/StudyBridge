@@ -31,6 +31,7 @@ import {
 import './landing.css'
 import { Button } from './components/ui/button'
 import { SpotlightCard } from './components/ui/spotlight-card'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
 /* ── Static Data ────────────────────────────────────────── */
 
@@ -820,23 +821,23 @@ function DemoInteractiveModal({ isOpen, onClose, onRegister }) {
     return () => clearInterval(timerRef.current)
   }, [isRunning])
 
-  if (!isOpen) return null
-
   const minutes = String(Math.floor(timerSeconds / 60)).padStart(2, '0')
   const seconds = String(timerSeconds % 60).padStart(2, '0')
 
   return (
-    <div className="demo-modal-backdrop" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="demo-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-title">
-        <button className="demo-modal-close" onClick={onClose} aria-label="Close interactive demo">
+    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose() }}>
+      {isOpen && <DialogContent className="demo-modal-dialog" overlayClassName="demo-modal-backdrop">
+        <DialogClose asChild>
+          <button type="button" className="demo-modal-close" aria-label="Close interactive demo">
           <X size={20} />
-        </button>
+          </button>
+        </DialogClose>
 
         <span className="section-pill">INTERACTIVE PREVIEW</span>
-        <h2 id="demo-title" className="demo-modal-h2">Experience StudyBridge Live</h2>
-        <p className="demo-modal-desc">
+        <DialogTitle asChild><h2 id="demo-title" className="demo-modal-h2">Experience StudyBridge Live</h2></DialogTitle>
+        <DialogDescription asChild><p className="demo-modal-desc">
           Test drive the Focus Session module right here. Notice the clean, distraction-free atmosphere.
-        </p>
+        </p></DialogDescription>
 
         {/* Live Timer Sandbox */}
         <div className="demo-timer-sandbox">
@@ -871,8 +872,8 @@ function DemoInteractiveModal({ isOpen, onClose, onRegister }) {
             Back to landing page
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>}
+    </Dialog>
   )
 }
 
@@ -881,6 +882,7 @@ function DemoInteractiveModal({ isOpen, onClose, onRegister }) {
 export default function LandingPage({ onLogin, onRegister }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [demoModalOpen, setDemoModalOpen] = useState(false)
+  const demoOpenerRef = useRef(null)
   const rootRef = useRef(null)
   const heroRef = useRef(null)
   const reduceMotion = useReducedMotion()
@@ -888,6 +890,11 @@ export default function LandingPage({ onLogin, onRegister }) {
   const laptopParallax = useTransform(heroProgress, [0, 1], [0, 28])
 
   const closeMenu = () => setMobileMenuOpen(false)
+  const openDemo = event => { demoOpenerRef.current = event.currentTarget; setDemoModalOpen(true) }
+  const closeDemo = () => {
+    setDemoModalOpen(false)
+    requestAnimationFrame(() => demoOpenerRef.current?.focus())
+  }
 
   /* Reveal animations observer */
   useEffect(() => {
@@ -991,7 +998,7 @@ export default function LandingPage({ onLogin, onRegister }) {
                 </Button>
                 <Button
                   variant="secondary"
-                  onClick={() => setDemoModalOpen(true)}
+                  onClick={openDemo}
                 >
                   <span className="play-icon-circle"><Play size={12} fill="currentColor" /></span>
                   Watch Demo
@@ -1293,7 +1300,7 @@ export default function LandingPage({ onLogin, onRegister }) {
               <a href="#about">About</a>
               <a href="#story">Story</a>
               <a href="#how-it-works">How It Works</a>
-              <button type="button" onClick={() => setDemoModalOpen(true)}>Demo</button>
+              <button type="button" onClick={openDemo}>Demo</button>
             </div>
           </div>
 
@@ -1317,7 +1324,7 @@ export default function LandingPage({ onLogin, onRegister }) {
       {/* Interactive Demo Modal */}
       <DemoInteractiveModal
         isOpen={demoModalOpen}
-        onClose={() => setDemoModalOpen(false)}
+        onClose={closeDemo}
         onRegister={onRegister}
       />
     </div>
