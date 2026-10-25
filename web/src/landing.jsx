@@ -25,6 +25,7 @@ import {
   Sparkles,
   Target,
   TrendingUp,
+  UserRound,
   X,
   Zap
 } from 'lucide-react'
@@ -451,7 +452,7 @@ function HeroLaptopMockup() {
                 <span>Search topics, notes, or tasks...</span>
               </div>
               <div className="disp-user">
-                <span className="disp-avatar">M</span>
+                <span className="disp-avatar" aria-hidden="true"><UserRound size={12} /></span>
               </div>
             </div>
 
@@ -472,7 +473,7 @@ function HeroLaptopMockup() {
               {/* Main App Content */}
               <div className="disp-main">
                 <div className="disp-greeting">
-                  <h2>Good morning, Muaz.</h2>
+                  <h2>Good morning.</h2>
                   <p>Here's what needs attention to stay on track today.</p>
                 </div>
 
