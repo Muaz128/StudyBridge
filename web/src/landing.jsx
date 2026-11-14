@@ -21,7 +21,6 @@ import {
   LineChart,
   Menu,
   Play,
-  RotateCcw,
   Sparkles,
   Target,
   TrendingUp,
@@ -386,6 +385,62 @@ function BottomCtaSection({ onRegister }) {
 }
 
 function HeroLaptopMockup() {
+  const [activeView, setActiveView] = useState('Dashboard')
+  const [completedTasks, setCompletedTasks] = useState({ functions: false, physics: false, english: false })
+  const [focusStarted, setFocusStarted] = useState(false)
+  const [focusRunning, setFocusRunning] = useState(false)
+  const [focusSeconds, setFocusSeconds] = useState(45 * 60)
+  const completedCount = Object.values(completedTasks).filter(Boolean).length
+  const tasksRemaining = Math.max(0, 3 - completedCount)
+  const completion = 73 + Math.round((27 * completedCount) / 3)
+  const timerLabel = `${String(Math.floor(focusSeconds / 60)).padStart(2, '0')}:${String(focusSeconds % 60).padStart(2, '0')}`
+
+  useEffect(() => {
+    if (!focusRunning) return undefined
+    const interval = window.setInterval(() => {
+      setFocusSeconds(seconds => {
+        return Math.max(0, seconds - 1)
+      })
+    }, 1000)
+    return () => window.clearInterval(interval)
+  }, [focusRunning])
+
+  useEffect(() => {
+    if (focusSeconds === 0) setFocusRunning(false)
+  }, [focusSeconds])
+
+  const toggleTask = key => setCompletedTasks(current => ({ ...current, [key]: !current[key] }))
+  const taskRows = [
+    { id: 'functions', title: 'Advanced Functions', detail: 'Transformations review', time: '25 min', tone: 'teal' },
+    { id: 'physics', title: 'Physics', detail: 'Practice problem set #3', time: '45 min', tone: 'sage' },
+    { id: 'english', title: 'English', detail: 'Essay outline review', time: '20 min', tone: 'green' }
+  ]
+  const navItems = [
+    { label: 'Dashboard', icon: Compass },
+    { label: 'Today', icon: Calendar },
+    { label: 'Planner', icon: CalendarDays },
+    { label: 'AI Coach', icon: Sparkles }
+  ]
+
+  const renderTask = task => (
+    <div className={`disp-plan-row ${completedTasks[task.id] ? 'is-complete' : ''}`} key={task.id}>
+      <button
+        type="button"
+        className={`disp-check-box ${completedTasks[task.id] ? 'checked' : ''}`}
+        aria-label={`${completedTasks[task.id] ? 'Mark' : 'Complete'} ${task.title}`}
+        aria-pressed={completedTasks[task.id]}
+        onClick={() => toggleTask(task.id)}
+      >
+        {completedTasks[task.id] && <Check size={8} />}
+      </button>
+      <div className="disp-plan-info">
+        <span>{task.title}</span>
+        <small>{task.detail}</small>
+      </div>
+      <span className={`disp-plan-tag ${task.tone}`}>{task.time}</span>
+    </div>
+  )
+
   return (
     <div className="hero-laptop-scene">
       {/* Subtle study desk background details */}
@@ -459,87 +514,85 @@ function HeroLaptopMockup() {
             {/* Display Body with Sidebar & Dashboard */}
             <div className="disp-body">
               {/* Mini Sidebar */}
-              <div className="disp-sidebar">
-                <div className="disp-nav-item active"><Compass size={12} /><span>Dashboard</span></div>
-                <div className="disp-nav-item"><Calendar size={12} /><span>Today</span></div>
-                <div className="disp-nav-item"><CalendarDays size={12} /><span>Planner</span></div>
-                <div className="disp-nav-item"><BookOpen size={12} /><span>Subjects</span></div>
-                <div className="disp-nav-item"><Focus size={12} /><span>Practice</span></div>
-                <div className="disp-nav-item"><Clock size={12} /><span>Focus</span></div>
-                <div className="disp-nav-item"><BarChart3 size={12} /><span>Progress</span></div>
-                <div className="disp-nav-item"><Sparkles size={12} /><span>AI Coach</span></div>
-              </div>
+              <nav className="disp-sidebar" aria-label="Sample dashboard views">
+                {navItems.map(({ label, icon: Icon }) => (
+                  <button
+                    className={`disp-nav-item ${activeView === label ? 'active' : ''}`}
+                    type="button"
+                    key={label}
+                    aria-current={activeView === label ? 'page' : undefined}
+                    onClick={() => setActiveView(label)}
+                  >
+                    <Icon size={12} /><span>{label}</span>
+                  </button>
+                ))}
+              </nav>
 
               {/* Main App Content */}
-              <div className="disp-main">
-                <div className="disp-greeting">
-                  <h2>Good morning.</h2>
-                  <p>Here's what needs attention to stay on track today.</p>
-                </div>
-
-                {/* Next Best Action Card */}
-                <div className="disp-nba-card">
-                  <div className="disp-nba-header">
-                    <span className="disp-nba-tag">Next Best Action</span>
-                    <Sparkles size={12} className="disp-sparkle" />
+              <div className="disp-main" aria-live="polite">
+                {activeView === 'Dashboard' && <>
+                  <div className="disp-greeting">
+                    <h2>Good morning.</h2>
+                    <p>Here's what needs attention to stay on track today.</p>
                   </div>
-                  <div className="disp-nba-body">
-                    <div className="disp-nba-title">Physics - Forces</div>
-                    <div className="disp-nba-meta">
-                      <span className="disp-badge-time"><Clock size={10} /> 45 min</span>
-                      <span className="disp-badge-pri">High priority</span>
+
+                  <div className={`disp-nba-card ${focusStarted ? 'focus-active' : ''}`}>
+                    <div className="disp-nba-header">
+                      <span className="disp-nba-tag">{focusStarted ? focusSeconds === 0 ? 'Session complete' : 'Focus session' : 'Next Best Action'}</span>
+                      <Sparkles size={12} className="disp-sparkle" />
                     </div>
-                  </div>
-                  <button className="disp-focus-btn" type="button" tabIndex={-1}>
-                    Start Focus Session <ArrowRight size={11} />
-                  </button>
-                </div>
-
-                {/* 4 Quick Stat Cards */}
-                <div className="disp-stats-row">
-                  <div className="disp-stat-card">
-                    <span className="disp-stat-num">3</span>
-                    <span className="disp-stat-label">Tasks remaining</span>
-                  </div>
-                  <div className="disp-stat-card">
-                    <span className="disp-stat-num">2h 15m</span>
-                    <span className="disp-stat-label">Study time</span>
-                  </div>
-                  <div className="disp-stat-card">
-                    <span className="disp-stat-num">73%</span>
-                    <span className="disp-stat-label">Completion</span>
-                  </div>
-                  <div className="disp-stat-card">
-                    <span className="disp-stat-num">4 days</span>
-                    <span className="disp-stat-label">Consistency</span>
-                  </div>
-                </div>
-
-                {/* Today's Plan list */}
-                <div className="disp-plan-preview">
-                  <div className="disp-plan-header">
-                    <strong>Today's Plan</strong>
-                    <span>3 tasks left</span>
-                  </div>
-                  <div className="disp-plan-items">
-                    <div className="disp-plan-row">
-                      <span className="disp-check-box" />
-                      <div className="disp-plan-info">
-                        <span>Advanced Functions</span>
-                        <small>Transformations review</small>
+                    <div className="disp-nba-body">
+                      <div className="disp-nba-title">Physics - Forces</div>
+                      <div className="disp-nba-meta">
+                        <span className="disp-badge-time"><Clock size={10} /> 45 min</span>
+                        <span className="disp-badge-pri">High priority</span>
                       </div>
-                      <span className="disp-plan-tag teal">25 min</span>
                     </div>
-                    <div className="disp-plan-row">
-                      <span className="disp-check-box" />
-                      <div className="disp-plan-info">
-                        <span>Physics</span>
-                        <small>Practice problem set #3</small>
+                    {!focusStarted ? (
+                      <button className="disp-focus-btn" type="button" onClick={() => { setFocusStarted(true); setFocusRunning(true) }}>
+                        Start Focus Session <ArrowRight size={11} />
+                      </button>
+                    ) : (
+                      <div className="disp-focus-controls">
+                        <strong className="disp-focus-timer" aria-label={`${timerLabel} remaining`}>{timerLabel}</strong>
+                        <button type="button" onClick={() => setFocusRunning(running => !running)}>{focusRunning ? 'Pause' : 'Resume'}</button>
+                        <button type="button" onClick={() => { setFocusRunning(false); setFocusStarted(false); setFocusSeconds(45 * 60) }}>Reset</button>
                       </div>
-                      <span className="disp-plan-tag sage">45 min</span>
-                    </div>
+                    )}
                   </div>
-                </div>
+
+                  <div className="disp-stats-row">
+                    <div className="disp-stat-card"><span className="disp-stat-num">{tasksRemaining}</span><span className="disp-stat-label">Tasks remaining</span></div>
+                    <div className="disp-stat-card"><span className="disp-stat-num">2h 15m</span><span className="disp-stat-label">Study time</span></div>
+                    <div className="disp-stat-card"><span className="disp-stat-num">{completion}%</span><span className="disp-stat-label">Completion</span></div>
+                    <div className="disp-stat-card"><span className="disp-stat-num">4 days</span><span className="disp-stat-label">Consistency</span></div>
+                  </div>
+
+                  <div className="disp-plan-preview">
+                    <div className="disp-plan-header"><strong>Today's Plan</strong><span>{tasksRemaining} tasks left</span></div>
+                    <div className="disp-plan-items">{taskRows.map(renderTask)}</div>
+                  </div>
+                </>}
+
+                {activeView === 'Today' && <div className="disp-alt-view">
+                  <div className="disp-alt-heading"><span className="disp-view-kicker">TODAY · WEDNESDAY</span><h2>Your plan today</h2><p>{tasksRemaining} tasks left · one step at a time</p></div>
+                  <div className="disp-plan-items">{taskRows.map(renderTask)}</div>
+                  <div className="disp-day-summary"><CheckCircle2 size={12} /> Your next block is ready when you are.</div>
+                </div>}
+
+                {activeView === 'Planner' && <div className="disp-alt-view">
+                  <div className="disp-alt-heading"><span className="disp-view-kicker">WEEK 8 · OCT 14–18</span><h2>A balanced week</h2><p>Study blocks fit around your classes.</p></div>
+                  <div className="disp-week-preview">
+                    {['MON', 'TUE', 'WED', 'THU', 'FRI'].map((day, index) => <div className={`disp-week-day ${index === 2 ? 'today' : ''}`} key={day}><strong>{day}</strong><span className="disp-week-block" /><span className="disp-week-block second" /></div>)}
+                  </div>
+                  <div className="disp-day-summary"><CalendarDays size={12} /> Physics · 3:30 PM · 45 min</div>
+                </div>}
+
+                {activeView === 'AI Coach' && <div className="disp-alt-view disp-coach-view">
+                  <div className="disp-alt-heading"><span className="disp-view-kicker"><Sparkles size={10} /> STUDYBRIDGE AI COACH</span><h2>One useful next step.</h2></div>
+                  <div className="disp-coach-note"><strong>Try a quick retrieval round</strong><p>Review 3 force diagrams before your next Physics session. Short practice now can make tomorrow feel easier.</p></div>
+                  <button type="button" className="disp-coach-action" onClick={() => setActiveView('Today')}>See today's plan <ArrowRight size={11} /></button>
+                </div>}
               </div>
             </div>
           </div>
@@ -558,76 +611,39 @@ function HeroLaptopMockup() {
 
 function InteractiveStorySection() {
   const [activeChapter, setActiveChapter] = useState(0)
+  const [storyFocusSeconds, setStoryFocusSeconds] = useState(24 * 60 + 18)
   const storyContainerRef = useRef(null)
-  const storyTriggerRef = useRef(null)
+  const { scrollYProgress: storyProgress } = useScroll({
+    target: storyContainerRef,
+    offset: ['start start', 'end end']
+  })
 
-  /* GSAP ScrollTrigger Scrubbing Setup */
+  /* A 300vh track drives the sticky story without pinning or hijacking scroll. */
   useEffect(() => {
-    const container = storyContainerRef.current
-    if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let disposed = false
-    let triggerInstance = null
-    let mediaContext = null
-
-    Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(
-      ([gsapModule, triggerModule]) => {
-        if (disposed) return
-        const { gsap } = gsapModule
-        gsap.registerPlugin(triggerModule.ScrollTrigger)
-
-        mediaContext = gsap.matchMedia()
-        mediaContext.add('(min-width: 901px) and (min-height: 900px)', () => {
-          // Pin only when the whole story fits below the sticky navigation.
-          // Smaller screens retain clickable chapter tabs without a long spacer.
-          if (container.offsetHeight > window.innerHeight - 96) return undefined
-          let lastChapter = -1
-          triggerInstance = triggerModule.ScrollTrigger.create({
-            trigger: container,
-            start: 'top top+=72',
-            end: '+=720',
-            pin: true,
-            anticipatePin: 1,
-            scrub: 0.65,
-            invalidateOnRefresh: true,
-            onUpdate: self => {
-              const chapterIndex = Math.min(
-                Math.floor(self.progress * storyChapters.length),
-                storyChapters.length - 1
-              )
-              if (chapterIndex !== lastChapter) {
-                lastChapter = chapterIndex
-                setActiveChapter(chapterIndex)
-              }
-            }
-          })
-          storyTriggerRef.current = triggerInstance
-          return () => {
-            triggerInstance?.kill()
-            triggerInstance = null
-            storyTriggerRef.current = null
-          }
-        })
-      }
-    ).catch(() => {
-      // Keep the story's chapter controls usable if the optional animation chunk fails to load.
-      storyTriggerRef.current = null
-    })
-
-    return () => {
-      disposed = true
-      storyTriggerRef.current = null
-      mediaContext?.revert()
-      triggerInstance?.kill()
+    const updateChapter = progress => {
+      if (window.innerWidth < 768) return
+      const chapterIndex = Math.min(Math.floor(Math.min(progress, 0.9999) * storyChapters.length), storyChapters.length - 1)
+      setActiveChapter(current => current === chapterIndex ? current : chapterIndex)
     }
-  }, [])
+    updateChapter(storyProgress.get())
+    return storyProgress.on('change', updateChapter)
+  }, [storyProgress])
+
+  useEffect(() => {
+    if (activeChapter !== 1 || storyFocusSeconds <= 0) return undefined
+    const interval = window.setInterval(() => setStoryFocusSeconds(seconds => Math.max(0, seconds - 1)), 1000)
+    return () => window.clearInterval(interval)
+  }, [activeChapter, storyFocusSeconds <= 0])
 
   const selectChapter = index => {
     setActiveChapter(index)
-    const trigger = storyTriggerRef.current
-    if (!trigger) return
+    const container = storyContainerRef.current
+    if (!container || window.innerWidth < 768) return
+    const travel = Math.max(0, container.offsetHeight - window.innerHeight)
     const progress = (index + 0.5) / storyChapters.length
-    trigger.scroll(trigger.start + (trigger.end - trigger.start) * progress)
-    trigger.update()
+    const target = window.scrollY + container.getBoundingClientRect().top + travel * progress
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    window.scrollTo({ top: target, behavior })
   }
 
   const current = storyChapters[activeChapter]
@@ -648,12 +664,12 @@ function InteractiveStorySection() {
           </div>
 
           {/* Interactive Chapter Pills */}
-          <div className="story-chapter-tabs" role="tablist" aria-label="Story Chapters">
+          <div className="story-chapter-tabs" role="group" aria-label="Story chapters">
             {storyChapters.map((chapter, i) => (
               <button
                 key={chapter.id}
-                role="tab"
-                aria-selected={activeChapter === i}
+                type="button"
+                aria-pressed={activeChapter === i}
                 className={`chapter-tab-btn ${activeChapter === i ? 'active' : ''}`}
                 onClick={() => selectChapter(i)}
               >
@@ -666,14 +682,14 @@ function InteractiveStorySection() {
 
         {/* Progress Bar */}
         <div className="story-scrub-bar" aria-hidden="true">
-          <div
+          <m.div
             className="story-scrub-fill"
-            style={{ width: `${((activeChapter + 1) / storyChapters.length) * 100}%` }}
+            style={{ scaleX: storyProgress, transformOrigin: 'left' }}
           />
         </div>
 
         {/* 2-Column Split: Narrative on Left, Animated Interactive Stage on Right */}
-        <div className="story-interactive-grid">
+        <div className="story-interactive-grid" aria-live="polite">
           {/* Left Narrative Card */}
           <div className="story-narrative-card">
             <div className="story-beat-kicker">
@@ -693,10 +709,11 @@ function InteractiveStorySection() {
             </div>
 
             <div className="story-controls-hint">
-              <span className="hint-scroll-wheel">
+              <span className="hint-scroll-wheel" aria-hidden="true">
                 <i />
               </span>
-              <span>Scroll page or click tabs to explore the story</span>
+              <span className="story-hint-desktop">Scroll page or click tabs to explore the story</span>
+              <span className="story-hint-mobile">Choose a chapter to explore the story</span>
             </div>
           </div>
 
@@ -766,8 +783,8 @@ function InteractiveStorySection() {
                 <div className="focus-chamber-wrapper">
                   <div className="focus-radial-ring">
                     <div className="focus-timer-clock">
-                      <span className="timer-mode-tag">DEEP WORK POMODORO</span>
-                      <strong className="timer-digits">25:00</strong>
+                      <span className="timer-mode-tag"><i /> FOCUS SESSION LIVE</span>
+                      <strong className="timer-digits">{String(Math.floor(storyFocusSeconds / 60)).padStart(2, '0')}:{String(storyFocusSeconds % 60).padStart(2, '0')}</strong>
                       <span className="timer-subject-pill">Physics · Forces & Motion</span>
                     </div>
                   </div>
@@ -775,15 +792,15 @@ function InteractiveStorySection() {
                     <div className="focus-pill-card active">
                       <span className="focus-pulse-dot" />
                       <div>
-                        <strong>Distraction Blocker Engaged</strong>
-                        <small>Notifications silenced across 12 social tabs</small>
+                        <strong>Physics Study Block</strong>
+                        <small>45 min · Free-body diagrams</small>
                       </div>
                     </div>
                     <div className="focus-pill-card">
                       <Brain size={16} className="text-teal" />
                       <div>
-                        <strong>Current Single Goal</strong>
-                        <small>Solve 4 free-body mechanics equations</small>
+                        <strong>Background tasks muted</strong>
+                        <small>One clear goal, no context switching</small>
                       </div>
                     </div>
                   </div>
@@ -794,43 +811,29 @@ function InteractiveStorySection() {
             {/* Act 2: AI Coach Adaptation */}
             {activeChapter === 2 && (
               <div className="stage-scene scene-ai animate-fade-in">
-                <div className="ai-coach-chat-stage">
-                  <div className="ai-chat-bubble ai-agent-bubble">
-                    <div className="ai-bubble-head">
-                      <span className="ai-avatar-icon"><Sparkles size={12} /></span>
-                      <strong>StudyBridge AI Coach</strong>
-                      <span className="ai-timestamp">Just now</span>
-                    </div>
-                    <p>
-                      I noticed you took 4 minutes on the Tension Force problem set. 
-                      Let's do a 5-minute targeted refresher before tomorrow's quiz!
-                    </p>
+                <div className="adaptation-heading">
+                  <span className="ai-avatar-icon"><Sparkles size={12} /></span>
+                  <div><strong>StudyBridge AI Coach</strong><small>Schedule updated around a new deadline</small></div>
+                </div>
+                <div className="conflict-alert">
+                  <Calendar size={14} />
+                  <span><strong>New event added</strong><small>Physics test moved to Thursday</small></span>
+                  <span className="conflict-new-tag">NEW</span>
+                </div>
+                <div className="adaptation-comparison">
+                  <div className="adaptation-column before">
+                    <span className="adaptation-label">BEFORE</span>
+                    <div className="adaptation-block muted"><strong>Physics review</strong><small>Thu · 4:00 PM</small></div>
+                    <div className="adaptation-block muted"><strong>English reading</strong><small>Thu · 5:00 PM</small></div>
                   </div>
-
-                  <div className="ai-diagnostic-card">
-                    <div className="diag-header">
-                      <span>Concept Diagnostics</span>
-                      <span className="diag-score-tag">Needs Polish</span>
-                    </div>
-                    <div className="diag-bars">
-                      <div className="diag-item">
-                        <span>Newton's 2nd Law</span>
-                        <div className="diag-bar-track"><i style={{ width: '92%' }} /></div>
-                        <b>92%</b>
-                      </div>
-                      <div className="diag-item">
-                        <span>Friction & Incline</span>
-                        <div className="diag-bar-track"><i className="accent" style={{ width: '64%' }} /></div>
-                        <b className="accent-text">64%</b>
-                      </div>
-                    </div>
-                    <div className="diag-action-bar">
-                      <button className="diag-apply-btn" type="button">
-                        <Sparkles size={12} /> Add 3 Flashcards to Tomorrow's Plan
-                      </button>
-                    </div>
+                  <ArrowRight className="adaptation-arrow" size={18} />
+                  <div className="adaptation-column after">
+                    <span className="adaptation-label">UPDATED PLAN</span>
+                    <div className="adaptation-block moved"><strong>Physics review</strong><small>Wed · 3:30 PM</small></div>
+                    <div className="adaptation-block"><strong>English reading</strong><small>Thu · 4:00 PM</small></div>
                   </div>
                 </div>
+                <div className="conflict-resolved-toast"><CheckCircle2 size={15} /><span><strong>Conflict resolved</strong><small>Two blocks reshuffled · evening kept free</small></span></div>
               </div>
             )}
 
@@ -843,22 +846,22 @@ function InteractiveStorySection() {
                       <Award size={28} className="trophy-icon" />
                     </div>
                     <div className="milestone-meta">
-                      <span className="milestone-kicker">SEMESTER MILESTONE</span>
-                      <h3>Target GPA Surpassed!</h3>
-                      <p>You maintained an 88%+ average across 5 consecutive weeks.</p>
+                      <span className="milestone-kicker">A WEEK OF PROGRESS</span>
+                      <h3>Small steps add up.</h3>
+                      <p>Study blocks complete, a new streak earned, and mastery moving toward your target.</p>
                     </div>
                   </div>
 
                   <div className="milestone-metrics-grid">
                     <div className="metric-box">
-                      <small>Current Term Avg</small>
-                      <strong>91%</strong>
-                      <span className="trend-pos"><TrendingUp size={12} /> +17% vs start</span>
+                      <small>Mastery target</small>
+                      <strong>82% <ArrowRight size={14} /> 90%</strong>
+                      <span className="trend-pos"><TrendingUp size={12} /> Moving steadily</span>
                     </div>
                     <div className="metric-box">
                       <small>Study Streak</small>
-                      <strong className="flame-text"><Flame size={20} /> 5 Days</strong>
-                      <span className="streak-sub">Personal Best</span>
+                      <strong className="flame-text"><Flame size={20} /> 7 Days</strong>
+                      <span className="streak-sub">A week of showing up</span>
                     </div>
                   </div>
 
@@ -897,23 +900,9 @@ function InteractiveStorySection() {
 /* ── Interactive Demo Modal Component ───────────────────── */
 
 function DemoInteractiveModal({ isOpen, onClose, onRegister }) {
-  const [timerSeconds, setTimerSeconds] = useState(1500)
-  const [isRunning, setIsRunning] = useState(false)
-  const timerRef = useRef(null)
-
-  useEffect(() => {
-    if (isRunning) {
-      timerRef.current = setInterval(() => {
-        setTimerSeconds(sec => (sec > 0 ? sec - 1 : 0))
-      }, 1000)
-    } else {
-      clearInterval(timerRef.current)
-    }
-    return () => clearInterval(timerRef.current)
-  }, [isRunning])
-
-  const minutes = String(Math.floor(timerSeconds / 60)).padStart(2, '0')
-  const seconds = String(timerSeconds % 60).padStart(2, '0')
+  const [activeStep, setActiveStep] = useState(0)
+  const reduceMotion = useReducedMotion()
+  useEffect(() => { if (isOpen) setActiveStep(0) }, [isOpen])
 
   return (
     <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose() }}>
@@ -924,44 +913,66 @@ function DemoInteractiveModal({ isOpen, onClose, onRegister }) {
           </button>
         </DialogClose>
 
-        <span className="section-pill">INTERACTIVE PREVIEW</span>
-        <DialogTitle asChild><h2 id="demo-title" className="demo-modal-h2">Experience StudyBridge Live</h2></DialogTitle>
-        <DialogDescription asChild><p className="demo-modal-desc">
-          Test drive the Focus Session module right here. Notice the clean, distraction-free atmosphere.
-        </p></DialogDescription>
+        <span className="section-pill">A QUICK PRODUCT TOUR</span>
+        <DialogTitle asChild><h2 id="demo-title" className="demo-modal-h2">A calmer way to plan your week.</h2></DialogTitle>
+        <DialogDescription asChild><p className="demo-modal-desc">Explore how StudyBridge turns your next step into a clear plan.</p></DialogDescription>
 
-        {/* Live Timer Sandbox */}
-        <div className="demo-timer-sandbox">
-          <div className="demo-timer-display">
-            <span className="demo-timer-label">FOCUS TIME REMAINING</span>
-            <div className="demo-timer-clock">{minutes}:{seconds}</div>
-            <span className="demo-timer-task">Task: Calculus Review Set #4</span>
+        <div className="walkthrough-layout">
+          <div className="walkthrough-step-list" aria-label="Walkthrough steps">
+            {[
+              { title: 'AI Priority Engine', label: '01' },
+              { title: 'Smart Time-Blocking', label: '02' },
+              { title: 'Grade & Mastery Analytics', label: '03' }
+            ].map((item, index) => (
+              <button
+                type="button"
+                key={item.label}
+                className={`walkthrough-step ${activeStep === index ? 'active' : ''}`}
+                aria-current={activeStep === index ? 'step' : undefined}
+                onClick={() => setActiveStep(index)}
+              >
+                <span>{item.label}</span><strong>{item.title}</strong>
+              </button>
+            ))}
           </div>
 
-          <div className="demo-timer-actions">
-            <button
-              className={`demo-timer-btn ${isRunning ? 'pause' : 'start'}`}
-              onClick={() => setIsRunning(!isRunning)}
-            >
-              {isRunning ? 'Pause Session' : 'Start Focus Session'}
-            </button>
-            <button
-              className="demo-timer-reset"
-              onClick={() => { setIsRunning(false); setTimerSeconds(1500) }}
-            >
-              <RotateCcw size={14} /> Reset
-            </button>
-          </div>
+          <m.div
+            key={activeStep}
+            className={`walkthrough-preview walkthrough-preview-${activeStep + 1}`}
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.28 }}
+            aria-live="polite"
+          >
+            {activeStep === 0 && <>
+              <div className="walkthrough-preview-head"><span><Sparkles size={14} /> NEXT BEST ACTION</span><small>Made for your goals</small></div>
+              <div className="walk-priority-card"><div className="walk-priority-icon"><BookOpen size={18} /></div><div><small>PHYSICS · FORCES</small><strong>Review free-body diagrams</strong><span>45 min · High priority</span></div><span className="walk-priority-score">82%</span></div>
+              <div className="walk-insight-line"><CheckCircle2 size={14} /> One focused review can strengthen your next quiz.</div>
+            </>}
+            {activeStep === 1 && <>
+              <div className="walkthrough-preview-head"><span><CalendarDays size={14} /> YOUR WEEK, IN BALANCE</span><small>Class time protected</small></div>
+              <div className="walk-week-grid">
+                {['MON', 'TUE', 'WED', 'THU', 'FRI'].map((day, index) => <div className={`walk-week-day ${index === 2 ? 'selected' : ''}`} key={day}><strong>{day}</strong><i className="lecture" /><i className={index === 2 ? 'focus' : 'study'} /><i className="rest" /></div>)}
+              </div>
+              <div className="walk-insight-line"><Clock size={14} /> Study blocks make room for class, breaks, and rest.</div>
+            </>}
+            {activeStep === 2 && <>
+              <div className="walkthrough-preview-head"><span><TrendingUp size={14} /> MASTERY AT A GLANCE</span><small>This semester</small></div>
+              <div className="walk-analytics-card"><div className="walk-score-ring"><span><strong>82%</strong><small>current</small></span></div><div className="walk-analytics-copy"><small>YOUR TARGET</small><strong>90%</strong><span>Steady progress, one week at a time.</span></div></div>
+              <svg className="walk-analytics-chart" viewBox="0 0 360 70" role="img" aria-label="A rising study progress trend"><path d="M2 58 C40 55 50 44 86 47 S128 36 158 40 S197 22 225 29 S265 14 292 20 S330 7 358 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="1" /></svg>
+              <div className="walk-insight-line"><CheckCircle2 size={14} /> See which subjects are moving toward your goal.</div>
+            </>}
+          </m.div>
         </div>
 
-        {/* Footer CTAs */}
-        <div className="demo-modal-footer">
-          <button className="landing-primary-btn" onClick={() => { onClose(); onRegister() }}>
-            Get Started Free <ArrowRight size={15} />
-          </button>
-          <button className="demo-text-btn" onClick={onClose}>
-            Back to landing page
-          </button>
+        <div className="walkthrough-footer">
+          <button type="button" className="walkthrough-back" onClick={() => setActiveStep(step => Math.max(0, step - 1))} disabled={activeStep === 0}>Back</button>
+          <div className="walkthrough-dots" aria-label={`Step ${activeStep + 1} of 3`}>{[0, 1, 2].map(index => <button key={index} type="button" aria-label={`Go to step ${index + 1}`} aria-current={activeStep === index ? 'step' : undefined} className={activeStep === index ? 'active' : ''} onClick={() => setActiveStep(index)} />)}</div>
+          {activeStep < 2 ? (
+            <button type="button" className="walkthrough-next" onClick={() => setActiveStep(step => Math.min(2, step + 1))}>Next <ArrowRight size={15} /></button>
+          ) : (
+            <button type="button" className="walkthrough-next" onClick={() => { onClose(); onRegister() }}>Get Started <ArrowRight size={15} /></button>
+          )}
         </div>
       </DialogContent>}
     </Dialog>
@@ -1037,6 +1048,10 @@ export default function LandingPage({ onLogin, onRegister }) {
             <StudyBridgeLogoMark />
             <strong className="sb-brand-name">StudyBridge</strong>
           </a>
+
+          <Button className="sb-mobile-cta" variant="header" onClick={onRegister}>
+            Get Started <ArrowRight size={13} />
+          </Button>
 
           <button
             className="sb-menu-toggle"
@@ -1133,9 +1148,6 @@ export default function LandingPage({ onLogin, onRegister }) {
 
         {/* ── 3. WHY STUDYBRIDGE (ACADEMIC JOURNEY) ────────────── */}
         <section className="sb-why-section" id="about">
-          {/* Watercolor misty mountain backdrop */}
-          <MistyMountainVector />
-
           <div className="sb-why-container">
             {/* Left Column: Copy & Checklist */}
             <div className="sb-why-copy sb-reveal">
@@ -1160,18 +1172,12 @@ export default function LandingPage({ onLogin, onRegister }) {
               </ul>
             </div>
 
-            {/* Right Column: Layered Floating UI Cards */}
+            {/* Right Column: structured product showcase */}
             <div className="sb-why-cards sb-reveal">
-              {/* Floating AI Pill */}
-              <div className="why-floating-pill">
-                <Sparkles size={14} className="text-teal" />
-                <span>Study smarter with AI</span>
-              </div>
-
               {/* Next Best Action Card */}
               <div className="why-nba-card">
                 <div className="nba-card-top">
-                  <span className="nba-card-kicker">Next Best Action</span>
+                  <span className="nba-card-kicker"><Sparkles size={13} /> Next Best Action</span>
                 </div>
                 <h3 className="nba-card-title">Advanced Functions</h3>
                 <h4 className="nba-card-subtitle">Transformations</h4>
@@ -1190,8 +1196,7 @@ export default function LandingPage({ onLogin, onRegister }) {
                 </button>
               </div>
 
-              {/* Upcoming Test & Study Streak bottom row */}
-              <div className="why-bottom-cards-row">
+              <div className="why-detail-grid">
                 <div className="mini-status-card">
                   <div className="status-card-head">
                     <Calendar size={13} className="text-teal" />
@@ -1213,41 +1218,41 @@ export default function LandingPage({ onLogin, onRegister }) {
                   <strong className="flame-digits">4 days</strong>
                   <span className="status-sub">Keep it going!</span>
                 </div>
-              </div>
 
-              {/* Mobile Phone Mockup Card with Trend Chart */}
-              <div className="why-phone-card">
-                <div className="phone-card-head">
-                  <span className="phone-badge">Overall Target</span>
-                  <div className="phone-avg-row">
-                    <strong>82%</strong>
-                    <span className="phone-target-tag">Target: 90%</span>
+                <div className="why-progress-card">
+                  <div className="progress-card-copy">
+                    <span className="phone-badge">Overall Target</span>
+                    <div className="phone-avg-row">
+                      <strong>82%</strong>
+                      <span className="phone-target-tag"><ArrowRight size={12} /> 90%</span>
+                    </div>
+                    <small className="phone-caption">Current average · target average</small>
                   </div>
-                  <small className="phone-caption">Current Average</small>
-                </div>
-
-                {/* Smooth ascending trend SVG graph */}
-                <div className="phone-chart-wrap" aria-hidden="true">
+                  <div className="phone-chart-wrap" aria-label="Trend line moving toward a 90 percent target">
                   <svg viewBox="0 0 160 65" className="phone-chart-svg" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="phone-grad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#0f766e" stopOpacity="0.28" />
-                        <stop offset="100%" stopColor="#0f766e" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#116B58" stopOpacity="0.2" />
+                        <stop offset="100%" stopColor="#116B58" stopOpacity="0" />
                       </linearGradient>
                     </defs>
                     <path
-                      d="M0 52 C30 50, 50 42, 80 34 C110 26, 130 18, 160 10 L160 65 L0 65 Z"
+                      d="M0 53 C24 51 34 46 52 45 C70 44 76 32 93 34 C111 36 119 20 135 22 C146 23 151 13 160 9 L160 65 L0 65Z"
                       fill="url(#phone-grad)"
                     />
                     <path
-                      d="M0 52 C30 50, 50 42, 80 34 C110 26, 130 18, 160 10"
-                      stroke="#0f766e"
-                      strokeWidth="2.8"
+                      className="why-trendline"
+                      pathLength="1"
+                      d="M0 53 C24 51 34 46 52 45 C70 44 76 32 93 34 C111 36 119 20 135 22 C146 23 151 13 160 9"
+                      stroke="#116B58"
+                      strokeWidth="2.5"
                       strokeLinecap="round"
+                      strokeDasharray="1"
                       fill="none"
                     />
-                    <circle cx="160" cy="10" r="4" fill="#0f766e" />
+                    <circle cx="160" cy="9" r="4" fill="#116B58" />
                   </svg>
+                  </div>
                 </div>
               </div>
             </div>
